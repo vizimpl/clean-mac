@@ -3,6 +3,20 @@
 Natywny program do sprzątania dysku dla macOS, napisany w SwiftUI z interfejsem Liquid Glass.
 Autor: [VIZIM](https://www.vizim.pl) · [English below](#english)
 
+## ⬇️ Pobierz gotową aplikację
+
+Nie trzeba niczego kompilować ani instalować narzędzi – wystarczy pobrać gotowy program:
+
+**[Pobierz Czysty Dysk (DMG)](https://github.com/vizimpl/clean-mac/releases/latest/download/CzystyDysk.dmg)** · [ZIP](https://github.com/vizimpl/clean-mac/releases/latest/download/CzystyDysk.zip) · [wszystkie wersje](https://github.com/vizimpl/clean-mac/releases)
+
+1. Otwórz pobrany plik DMG i przeciągnij **Czysty Dysk** do folderu **Aplikacje**.
+2. Przy pierwszym uruchomieniu kliknij aplikację prawym przyciskiem → **Otwórz** → **Otwórz** (aplikacja nie jest notaryzowana przez Apple, więc macOS pyta o zgodę tylko ten jeden raz).
+3. Dla pełnego skanu nadaj **Pełny dostęp do dysku**: Ustawienia systemowe → Prywatność i ochrona → Pełny dostęp do dysku.
+
+Nowe wersje program wykrywa sam i pokazuje informację o aktualizacji.
+
+> ⚠️ **Uwaga:** aplikacja jest w początkowej fazie rozwoju. Zalecamy korzystać z niej ostrożnie i mieć aktualną kopię zapasową (np. Time Machine). VIZIM nie ponosi odpowiedzialności za utracone pliki ani inne problemy wynikające z użytkowania aplikacji.
+
 **Wymagania:** Mac z procesorem Apple (M1 lub nowszy), macOS 26 lub nowszy.
 **Języki interfejsu:** polski, angielski, niemiecki, rosyjski, francuski, chiński (uproszczony). Program wybiera główny język systemu, a dla innych języków wyświetla się po angielsku.
 
@@ -89,6 +103,10 @@ Nazwa „Czysty Dysk”, nazwa i logo VIZIM oraz ikona aplikacji nie są objęte
 ## English
 
 **Czysty Dysk** ("Clean Disk") is a native macOS disk cleaner written in SwiftUI with a Liquid Glass interface, made by [VIZIM](https://www.vizim.pl).
+
+**⬇️ Download the ready-to-use app** – no building or developer tools needed: **[Czysty Dysk (DMG)](https://github.com/vizimpl/clean-mac/releases/latest/download/CzystyDysk.dmg)** · [ZIP](https://github.com/vizimpl/clean-mac/releases/latest/download/CzystyDysk.zip). Open the DMG, drag the app to Applications, and on first launch right-click → Open (the app is not notarized). New versions are detected automatically.
+
+> ⚠️ The app is in an early stage of development. Use it with care and keep a current backup (e.g. Time Machine). VIZIM is not liable for lost files or any other problems resulting from its use.
 
 - **Requires** a Mac with Apple silicon and macOS 26 or later.
 - **Interface languages:** Polish, English, German, Russian, French and Simplified Chinese. The app follows the system's primary language and falls back to English.
