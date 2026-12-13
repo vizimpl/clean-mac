@@ -1,0 +1,106 @@
+# klucz (pl)	en	de	ru	fr	zh-Hans
+Ochrona	Protection	Schutz	Защита	Protection	防护
+Uprawnienia i Wi-Fi	Permissions & Wi-Fi	Berechtigungen & WLAN	Разрешения и Wi-Fi	Autorisations et Wi-Fi	权限和 Wi-Fi
+Domyślne aplikacje	Default Apps	Standard-Apps	Приложения по умолчанию	Apps par défaut	默认应用
+Działa, gdy Czysty Dysk jest uruchomiony (np. w pasku menu) i ma Pełny dostęp do dysku.	Works while Czysty Dysk is running (e.g. in the menu bar) and has Full Disk Access.	Funktioniert, solange Czysty Dysk läuft (z. B. in der Menüleiste) und Festplattenvollzugriff hat.	Работает, пока Czysty Dysk запущен (например, в строке меню) и имеет полный доступ к диску.	Fonctionne quand Czysty Dysk est ouvert (par ex. dans la barre des menus) et dispose de l’accès complet au disque.	在 Czysty Dysk 运行时（如在菜单栏中）且拥有完全磁盘访问权限时生效。
+Po wyrzuceniu aplikacji do Kosza proponuj usunięcie jej resztek	Offer to remove leftovers when an app is moved to the Trash	Beim Löschen einer App anbieten, ihre Reste zu entfernen	Предлагать удалить остатки приложения, перемещённого в Корзину	Proposer de supprimer les restes d’une app placée dans la Corbeille	将应用移到废纸篓时提示删除其残留
+Internet	Internet	Internet	Интернет	Internet	互联网
+Przeglądarka	Browser	Browser	Браузер	Navigateur	浏览器
+Poczta	Mail	Mail	Почта	Mail	邮件
+Dokumenty	Documents	Dokumente	Документы	Documents	文稿
+Tekst	Text	Text	Текст	Texte	文本
+Obrazy	Images	Bilder	Изображения	Images	图像
+Wideo i audio	Video & Audio	Video & Audio	Видео и аудио	Vidéo et audio	视频和音频
+Archiwa i kod	Archives & Code	Archive & Code	Архивы и код	Archives et code	归档和代码
+Skrypt powłoki	Shell Script	Shell-Skript	Скрипт оболочки	Script shell	Shell 脚本
+%@: otwiera teraz %@.	%@: now opens with %@.	%@: wird jetzt mit %@ geöffnet.	%@: теперь открывается в %@.	%@ : s’ouvre maintenant avec %@.	%@：现在使用 %@ 打开。
+Czym otwierają się pliki i odnośniki. Zmiana działa od razu w całym systemie.	Which apps open files and links. Changes apply system-wide immediately.	Womit Dateien und Links geöffnet werden. Änderungen gelten sofort systemweit.	Чем открываются файлы и ссылки. Изменение сразу действует во всей системе.	Avec quelles apps s’ouvrent les fichiers et liens. Le changement s’applique immédiatement à tout le système.	文件和链接使用哪个应用打开。更改会立即在整个系统中生效。
+brak	none	keine	нет	aucune	无
+Kamera	Camera	Kamera	Камера	Caméra	摄像头
+Mikrofon	Microphone	Mikrofon	Микрофон	Micro	麦克风
+Nagrywanie ekranu	Screen Recording	Bildschirmaufnahme	Запись экрана	Enregistrement de l’écran	录屏
+Dostępność	Accessibility	Bedienungshilfen	Универсальный доступ	Accessibilité	辅助功能
+Sterowanie komputerem	Computer Control	Computersteuerung	Управление компьютером	Contrôle de l’ordinateur	控制电脑
+Monitorowanie klawiatury	Input Monitoring	Eingabeüberwachung	Мониторинг ввода	Surveillance de l’entrée	输入监控
+Pełny dostęp do dysku	Full Disk Access	Festplattenvollzugriff	Полный доступ к диску	Accès complet au disque	完全磁盘访问权限
+Folder Biurko	Desktop Folder	Schreibtischordner	Папка «Рабочий стол»	Dossier Bureau	“桌面”文件夹
+Folder Dokumenty	Documents Folder	Dokumentenordner	Папка «Документы»	Dossier Documents	“文稿”文件夹
+Folder Pobrane	Downloads Folder	Downloads-Ordner	Папка «Загрузки»	Dossier Téléchargements	“下载”文件夹
+Woluminy sieciowe	Network Volumes	Netzwerkvolumes	Сетевые тома	Volumes réseau	网络宗卷
+Dyski wymienne	Removable Volumes	Wechselmedien	Съёмные тома	Volumes amovibles	可移除宗卷
+Zarządzanie aplikacjami	App Management	App-Verwaltung	Управление приложениями	Gestion des apps	App 管理
+Kontakty	Contacts	Kontakte	Контакты	Contacts	通讯录
+Kalendarze	Calendars	Kalender	Календари	Calendriers	日历
+Przypomnienia	Reminders	Erinnerungen	Напоминания	Rappels	提醒事项
+Zdjęcia	Photos	Fotos	Фото	Photos	照片
+Automatyzacja	Automation	Automation	Автоматизация	Automatisation	自动化
+Muzyka i multimedia	Media & Apple Music	Medien & Apple Music	Медиа и Apple Music	Médias et Apple Music	媒体与 Apple Music
+Rozpoznawanie mowy	Speech Recognition	Spracherkennung	Распознавание речи	Reconnaissance vocale	语音识别
+Narzędzia deweloperskie	Developer Tools	Entwicklertools	Инструменты разработчика	Outils de développement	开发者工具
+Dostawcy plików	File Providers	Dateianbieter	Поставщики файлов	Fournisseurs de fichiers	文件提供程序
+Cofnięto uprawnienia: %@. Aplikacja zapyta o nie ponownie.	Permissions revoked: %@. The app will ask again.	Berechtigungen entzogen: %@. Die App fragt erneut.	Разрешения отозваны: %@. Приложение запросит их снова.	Autorisations révoquées : %@. L’app les redemandera.	已撤销权限：%@。应用会再次请求。
+Nie udało się cofnąć wszystkich uprawnień: %@.	Couldn’t revoke all permissions: %@.	Nicht alle Berechtigungen konnten entzogen werden: %@.	Не удалось отозвать все разрешения: %@.	Impossible de révoquer toutes les autorisations : %@.	无法撤销全部权限：%@。
+Zapomniano sieci: %lld.	Networks forgotten: %lld.	Vergessene Netzwerke: %lld.	Забыто сетей: %lld.	Réseaux oubliés : %lld.	已忘记网络：%lld。
+Cofnąć uprawnienia: %@?	Revoke permissions: %@?	Berechtigungen entziehen: %@?	Отозвать разрешения: %@?	Révoquer les autorisations : %@ ?	撤销权限：%@？
+Zapomnieć sieci: %lld?	Forget networks: %lld?	Netzwerke vergessen: %lld?	Забыть сети: %lld?	Oublier des réseaux : %lld ?	忘记网络：%lld？
+Które aplikacje mają dostęp do kamery, mikrofonu, ekranu i plików – cofnij zbędne. Zapomnij stare sieci Wi-Fi.	Which apps can access your camera, microphone, screen and files – revoke what’s unneeded. Forget old Wi-Fi networks.	Welche Apps auf Kamera, Mikrofon, Bildschirm und Dateien zugreifen – entziehe Unnötiges. Vergiss alte WLAN-Netzwerke.	Какие приложения имеют доступ к камере, микрофону, экрану и файлам — отзовите лишнее. Забудьте старые сети Wi-Fi.	Quelles apps accèdent à la caméra, au micro, à l’écran et aux fichiers – révoquez l’inutile. Oubliez les anciens réseaux Wi-Fi.	哪些应用可访问摄像头、麦克风、屏幕和文件——撤销不需要的。忘记旧的 Wi-Fi 网络。
+Cofnij	Revoke	Entziehen	Отозвать	Révoquer	撤销
+%@\n\nAplikacja zapyta ponownie, gdy będzie potrzebować dostępu. Uprawnienia systemowe mogą wymagać hasła.	%@\n\nThe app will ask again when it needs access. System permissions may require a password.	%@\n\nDie App fragt erneut, wenn sie Zugriff braucht. Systemberechtigungen können ein Passwort erfordern.	%@\n\nПриложение запросит доступ снова, когда он понадобится. Для системных разрешений может потребоваться пароль.	%@\n\nL’app redemandera l’accès si nécessaire. Les autorisations système peuvent demander un mot de passe.	%@\n\n应用需要时会再次请求访问。系统权限可能需要密码。
+Zapomnij	Forget	Vergessen	Забыть	Oublier	忘记
+%@\n\nMac przestanie łączyć się z nimi automatycznie. Jeśli zaznaczysz sieć, z którą masz teraz połączenie, Wi-Fi się rozłączy. Wymaga hasła administratora.	%@\n\nYour Mac will stop joining them automatically. If you select the network you’re connected to now, Wi-Fi will disconnect. Requires an administrator password.	%@\n\nDein Mac verbindet sich nicht mehr automatisch. Wählst du das aktuell verbundene Netzwerk, wird das WLAN getrennt. Erfordert ein Administratorpasswort.	%@\n\nMac перестанет подключаться к ним автоматически. Если отметить сеть, к которой вы подключены сейчас, Wi-Fi отключится. Нужен пароль администратора.	%@\n\nLe Mac ne s’y connectera plus automatiquement. Si vous cochez le réseau actuel, le Wi-Fi se déconnectera. Mot de passe administrateur requis.	%@\n\nMac 将不再自动加入这些网络。如果选择当前连接的网络，Wi-Fi 会断开。需要管理员密码。
+Lista uprawnień jest dostępna po nadaniu Pełnego dostępu do dysku.	The permissions list is available after granting Full Disk Access.	Die Berechtigungsliste ist nach Erteilen des Festplattenvollzugriffs verfügbar.	Список разрешений доступен после предоставления полного доступа к диску.	La liste des autorisations est disponible après l’octroi de l’accès complet au disque.	授予完全磁盘访问权限后即可查看权限列表。
+Żadna aplikacja innej firmy nie ma specjalnych uprawnień.	No third-party app has special permissions.	Keine Drittanbieter-App hat besondere Berechtigungen.	Ни у одного стороннего приложения нет особых разрешений.	Aucune app tierce n’a d’autorisation particulière.	没有第三方应用拥有特殊权限。
+Uprawnienia aplikacji	App Permissions	App-Berechtigungen	Разрешения приложений	Autorisations des apps	应用权限
+Pokaż także odmówione	Also show denied	Auch abgelehnte zeigen	Показать и отклонённые	Afficher aussi les refusées	同时显示已拒绝
+Narzędzie bez identyfikatora pakietu – cofnij w Ustawieniach systemowych.	Tool without a bundle identifier – revoke in System Settings.	Werkzeug ohne Bundle-ID – in den Systemeinstellungen entziehen.	Инструмент без идентификатора пакета — отзовите в Системных настройках.	Outil sans identifiant de paquet – révoquez dans les Réglages Système.	无包标识符的工具——请在系统设置中撤销。
+Cofnij…	Revoke…	Entziehen…	Отозвать…	Révoquer…	撤销…
+Pojedyncze uprawnienia zmienisz też w Ustawieniach systemowych → Prywatność i ochrona.	You can also change individual permissions in System Settings → Privacy & Security.	Einzelne Berechtigungen änderst du auch in Systemeinstellungen → Datenschutz & Sicherheit.	Отдельные разрешения также можно изменить в Системных настройках → Конфиденциальность и безопасность.	Vous pouvez aussi modifier chaque autorisation dans Réglages Système → Confidentialité et sécurité.	也可在“系统设置 → 隐私与安全性”中更改单项权限。
+Ten Mac nie ma karty Wi-Fi.	This Mac has no Wi-Fi.	Dieser Mac hat kein WLAN.	У этого Mac нет Wi-Fi.	Ce Mac n’a pas de Wi-Fi.	此 Mac 没有 Wi-Fi。
+Brak zapamiętanych sieci.	No remembered networks.	Keine gespeicherten Netzwerke.	Сохранённых сетей нет.	Aucun réseau mémorisé.	没有已记住的网络。
+Kolejność jak w systemie – na górze sieci preferowane. Sieci z pęku kluczy iCloud mogą wrócić z innych urządzeń.	Same order as the system – preferred networks on top. Networks from iCloud Keychain may come back from other devices.	Reihenfolge wie im System – bevorzugte Netzwerke oben. Netzwerke aus dem iCloud-Schlüsselbund können von anderen Geräten zurückkehren.	Порядок как в системе — предпочитаемые сети сверху. Сети из связки ключей iCloud могут вернуться с других устройств.	Même ordre que le système – réseaux préférés en haut. Les réseaux du trousseau iCloud peuvent revenir depuis d’autres appareils.	顺序与系统一致——首选网络在上方。iCloud 钥匙串中的网络可能会从其他设备同步回来。
+Zapamiętane sieci Wi-Fi	Remembered Wi-Fi Networks	Gespeicherte WLAN-Netzwerke	Сохранённые сети Wi-Fi	Réseaux Wi-Fi mémorisés	已记住的 Wi-Fi 网络
+Zapomnij zaznaczone…	Forget Selected…	Auswahl vergessen…	Забыть отмеченные…	Oublier la sélection…	忘记所选…
+Elementy startowe…	Login items…	Startobjekte…	Объекты автозапуска…	Éléments de démarrage…	登录项…
+Nazwa znana z adware lub niechcianych programów („%@”).	Name known from adware or unwanted programs (“%@”).	Name bekannt aus Adware oder unerwünschten Programmen („%@“).	Имя известно по рекламному или нежелательному ПО («%@»).	Nom connu pour un adware ou un programme indésirable (« %@ »).	名称与广告软件或不需要的程序相符（“%@”）。
+Uruchamia program z ukrytego lub tymczasowego folderu – typowe dla adware.	Runs a program from a hidden or temporary folder – typical of adware.	Startet ein Programm aus einem versteckten oder temporären Ordner – typisch für Adware.	Запускает программу из скрытой или временной папки — типично для рекламного ПО.	Lance un programme depuis un dossier masqué ou temporaire – typique des adwares.	从隐藏或临时文件夹运行程序——广告软件的典型特征。
+Skrypt pobierający lub dekodujący kod przy każdym logowaniu.	A script that downloads or decodes code at every login.	Ein Skript, das bei jeder Anmeldung Code lädt oder dekodiert.	Скрипт, загружающий или декодирующий код при каждом входе.	Un script qui télécharge ou décode du code à chaque ouverture de session.	每次登录时下载或解码代码的脚本。
+Program bez ważnego podpisu dewelopera. Jeśli go nie rozpoznajesz – usuń.	Program without a valid developer signature. If you don’t recognize it – remove it.	Programm ohne gültige Entwicklersignatur. Wenn du es nicht kennst – entfernen.	Программа без действительной подписи разработчика. Если вы её не узнаёте — удалите.	Programme sans signature de développeur valide. Si vous ne le reconnaissez pas – supprimez-le.	没有有效开发者签名的程序。如果不认识它——请删除。
+Aplikacje…	Apps…	Apps…	Приложения…	Apps…	应用…
+Aplikacja znana jako niechciana („%@”).	App known to be unwanted (“%@”).	Als unerwünscht bekannte App („%@“).	Приложение, известное как нежелательное («%@»).	App connue comme indésirable (« %@ »).	已知的不需要应用（“%@”）。
+Ukryte programy…	Hidden programs…	Versteckte Programme…	Скрытые программы…	Programmes masqués…	隐藏程序…
+Ukryty folder z programem w %@ – tak ukrywa się adware.	Hidden folder with a program in %@ – this is how adware hides.	Versteckter Ordner mit Programm in %@ – so versteckt sich Adware.	Скрытая папка с программой в %@ — так прячется рекламное ПО.	Dossier masqué contenant un programme dans %@ – c’est ainsi que se cachent les adwares.	%@ 中带程序的隐藏文件夹——广告软件常这样隐藏自己。
+Profile konfiguracji…	Configuration profiles…	Konfigurationsprofile…	Профили конфигурации…	Profils de configuration…	配置描述文件…
+Profile konfiguracji: %lld	Configuration profiles: %lld	Konfigurationsprofile: %lld	Профили конфигурации: %lld	Profils de configuration : %lld	配置描述文件：%lld
+Profil może narzucać ustawienia, np. wyszukiwarkę. Firmowe profile są w porządku – sprawdź, czy znasz każdy.	A profile can enforce settings, e.g. the search engine. Company profiles are fine – check that you know each one.	Ein Profil kann Einstellungen erzwingen, z. B. die Suchmaschine. Firmenprofile sind in Ordnung – prüfe, ob du jedes kennst.	Профиль может навязывать настройки, например поисковую систему. Корпоративные профили — это нормально; проверьте, знаете ли вы каждый.	Un profil peut imposer des réglages, comme le moteur de recherche. Les profils d’entreprise sont normaux – vérifiez que vous les connaissez tous.	描述文件可能强制设置（如搜索引擎）。公司描述文件没问题——请确认你认识每一个。
+Rozszerzenia przeglądarek…	Browser extensions…	Browsererweiterungen…	Расширения браузеров…	Extensions de navigateurs…	浏览器扩展…
+Rozszerzenie znane z adware („%@”).	Extension known as adware (“%@”).	Als Adware bekannte Erweiterung („%@“).	Расширение, известное как рекламное ПО («%@»).	Extension connue comme adware (« %@ »).	已知的广告软件扩展（“%@”）。
+Zmienia wyszukiwarkę lub stronę startową – typowe dla porywaczy przeglądarek. W porządku, jeśli sam je zainstalowałeś.	Changes the search engine or home page – typical of browser hijackers. Fine if you installed it yourself.	Ändert Suchmaschine oder Startseite – typisch für Browser-Hijacker. In Ordnung, wenn du sie selbst installiert hast.	Меняет поисковую систему или домашнюю страницу — типично для угонщиков браузера. Нормально, если вы установили его сами.	Modifie le moteur de recherche ou la page d’accueil – typique des pirates de navigateur. Normal si vous l’avez installée vous-même.	更改搜索引擎或主页——浏览器劫持程序的典型行为。如果是你自己安装的则无碍。
+Stan zabezpieczeń macOS i szukanie śladów adware, podejrzanych agentów i porywaczy przeglądarek.	macOS security status and a search for traces of adware, suspicious agents and browser hijackers.	macOS-Sicherheitsstatus und Suche nach Spuren von Adware, verdächtigen Agenten und Browser-Hijackern.	Состояние защиты macOS и поиск следов рекламного ПО, подозрительных агентов и угонщиков браузера.	État de la sécurité de macOS et recherche de traces d’adwares, d’agents suspects et de pirates de navigateur.	macOS 安全状态，以及查找广告软件、可疑代理和浏览器劫持程序的痕迹。
+To nie jest antywirus: program szuka typowych śladów adware według wzorców. Przed znanym złośliwym oprogramowaniem chroni wbudowany w macOS XProtect – dbaj, by aktualizacje zabezpieczeń były włączone.	This isn’t an antivirus: it looks for typical adware traces using patterns. Known malware is blocked by macOS’s built-in XProtect – keep security updates turned on.	Kein Virenscanner: Es sucht nach typischen Adware-Spuren anhand von Mustern. Vor bekannter Schadsoftware schützt das in macOS integrierte XProtect – lass Sicherheitsupdates eingeschaltet.	Это не антивирус: программа ищет типичные следы рекламного ПО по шаблонам. От известного вредоносного ПО защищает встроенный в macOS XProtect — держите обновления безопасности включёнными.	Ce n’est pas un antivirus : il recherche les traces typiques d’adwares selon des modèles. XProtect, intégré à macOS, protège contre les logiciels malveillants connus – gardez les mises à jour de sécurité activées.	这不是杀毒软件：它按规则查找广告软件的典型痕迹。已知恶意软件由 macOS 内置的 XProtect 防护——请保持安全更新开启。
+Element startowy zostanie wyłączony, a jego plik trafi do Kosza (elementy systemowe – po podaniu hasła).	The login item will be turned off and its file moved to the Trash (system items – after entering a password).	Das Startobjekt wird deaktiviert und seine Datei in den Papierkorb gelegt (Systemobjekte – nach Passworteingabe).	Объект автозапуска будет отключён, а его файл перемещён в Корзину (системные — после ввода пароля).	L’élément de démarrage sera désactivé et son fichier placé dans la Corbeille (éléments système – après saisie du mot de passe).	登录项将被关闭，其文件移到废纸篓（系统项目——需输入密码）。
+Zamknij najpierw przeglądarkę. Folder rozszerzenia trafi do Kosza. Jeśli rozszerzenie wróci (synchronizacja konta), usuń je w ustawieniach przeglądarki.	Quit the browser first. The extension folder goes to the Trash. If the extension comes back (account sync), remove it in the browser’s settings.	Beende zuerst den Browser. Der Erweiterungsordner kommt in den Papierkorb. Kehrt die Erweiterung zurück (Kontosynchronisierung), entferne sie in den Browsereinstellungen.	Сначала закройте браузер. Папка расширения попадёт в Корзину. Если расширение вернётся (синхронизация аккаунта), удалите его в настройках браузера.	Quittez d’abord le navigateur. Le dossier de l’extension ira à la Corbeille. Si elle revient (synchronisation du compte), supprimez-la dans les réglages du navigateur.	请先退出浏览器。扩展文件夹将移到废纸篓。如果扩展又出现（账户同步），请在浏览器设置中删除。
+Plik trafi do Kosza – można go z niego przywrócić.	The file goes to the Trash – you can restore it from there.	Die Datei kommt in den Papierkorb – von dort lässt sie sich wiederherstellen.	Файл попадёт в Корзину — его можно оттуда восстановить.	Le fichier ira à la Corbeille – vous pourrez l’y récupérer.	文件将移到废纸篓——可从中恢复。
+nieznany	unknown	unbekannt	неизвестно	inconnu	未知
+włączone	on	ein	включено	activé	开启
+wyłączone	off	aus	выключено	désactivé	关闭
+Zabezpieczenia macOS	macOS Security	macOS-Sicherheit	Защита macOS	Sécurité de macOS	macOS 安全
+Ochrona integralności systemu (SIP)	System Integrity Protection (SIP)	Systemintegritätsschutz (SIP)	Защита целостности системы (SIP)	Protection de l’intégrité du système (SIP)	系统完整性保护（SIP）
+Gatekeeper (sprawdzanie aplikacji)	Gatekeeper (app checks)	Gatekeeper (App-Prüfung)	Gatekeeper (проверка приложений)	Gatekeeper (vérification des apps)	Gatekeeper（应用检查）
+FileVault (szyfrowanie dysku)	FileVault (disk encryption)	FileVault (Festplattenverschlüsselung)	FileVault (шифрование диска)	FileVault (chiffrement du disque)	FileVault（磁盘加密）
+Zapora sieciowa	Firewall	Firewall	Брандмауэр	Coupe-feu	防火墙
+Automatyczne aktualizacje zabezpieczeń	Automatic security updates	Automatische Sicherheitsupdates	Автоматические обновления безопасности	Mises à jour de sécurité automatiques	自动安全更新
+XProtect (wbudowany antywirus)	XProtect (built-in antivirus)	XProtect (integrierter Virenschutz)	XProtect (встроенный антивирус)	XProtect (antivirus intégré)	XProtect（内置防病毒）
+wersja %@ · %@	version %@ · %@	Version %@ · %@	версия %@ · %@	version %@ · %@	版本 %@ · %@
+Zaporę i FileVault włączysz w Ustawieniach systemowych → Sieć / Prywatność i ochrona.	Turn on the firewall and FileVault in System Settings → Network / Privacy & Security.	Firewall und FileVault aktivierst du in Systemeinstellungen → Netzwerk / Datenschutz & Sicherheit.	Брандмауэр и FileVault включаются в Системных настройках → Сеть / Конфиденциальность и безопасность.	Activez le coupe-feu et FileVault dans Réglages Système → Réseau / Confidentialité et sécurité.	在“系统设置 → 网络 / 隐私与安全性”中开启防火墙和 FileVault。
+Nie znaleziono śladów adware ani podejrzanych elementów.	No adware traces or suspicious items found.	Keine Adware-Spuren oder verdächtigen Objekte gefunden.	Следов рекламного ПО и подозрительных элементов не найдено.	Aucune trace d’adware ni élément suspect trouvé.	未发现广告软件痕迹或可疑项目。
+Wynik skanu	Scan Results	Scanergebnis	Результаты сканирования	Résultats de l’analyse	扫描结果
+Usuń…	Remove…	Entfernen…	Удалить…	Supprimer…	删除…
+podejrzane	suspicious	verdächtig	подозрительно	suspect	可疑
+do sprawdzenia	to review	zu prüfen	проверить	à vérifier	待确认
+Zmienia wyszukiwarkę lub stronę startową	Changes the search engine or home page	Ändert Suchmaschine oder Startseite	Меняет поисковую систему или домашнюю страницу	Modifie le moteur de recherche ou la page d’accueil	更改搜索引擎或主页
+Wszystkie rozszerzenia przeglądarek (%lld)	All Browser Extensions (%lld)	Alle Browsererweiterungen (%lld)	Все расширения браузеров (%lld)	Toutes les extensions de navigateurs (%lld)	全部浏览器扩展（%lld）
+Usunięto „%@”	“%@” Was Removed	„%@“ wurde entfernt	«%@» удалено	« %@ » a été supprimé	已删除“%@”
+Aplikacja zostawiła %lld plików (%@). Przenieść je też do Kosza?	The app left files behind: %lld (%@). Move them to the Trash too?	Die App hat Dateien hinterlassen: %lld (%@). Auch in den Papierkorb legen?	Приложение оставило файлы: %lld (%@). Переместить их тоже в Корзину?	L’app a laissé des fichiers : %lld (%@). Les placer aussi dans la Corbeille ?	该应用留下了文件：%lld 个（%@）。也将它们移到废纸篓吗？
+Nie pytaj o tę aplikację	Don’t Ask for This App	Für diese App nicht fragen	Не спрашивать об этом приложении	Ne plus demander pour cette app	不再询问此应用
+Nie teraz	Not Now	Nicht jetzt	Не сейчас	Pas maintenant	以后再说
+Przenieś do Kosza (%@)	Move to Trash (%@)	In den Papierkorb legen (%@)	Переместить в Корзину (%@)	Placer dans la Corbeille (%@)	移到废纸篓（%@）

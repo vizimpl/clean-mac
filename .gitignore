@@ -1,0 +1,15 @@
+# wynik kompilacji (build.sh) i paczki wydań (publikowane jako GitHub Releases)
+build/
+release/
+*.dmg
+*.zip
+*.o
+
+# macOS
+.DS_Store
+._*
+
+# edytory
+.vscode/
+.idea/
+*.swp

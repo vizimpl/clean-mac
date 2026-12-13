@@ -1,0 +1,117 @@
+import Foundation
+
+/// `--engine-test`: test silnika usuwania na plikach w katalogu tymczasowym.
+/// Przechodzi tę samą ścieżkę co przycisk „Wyczyść zaznaczone” (CleanupVM.scan → clean).
+/// Nie dotyka żadnych prawdziwych danych i niczego nie przenosi do Kosza.
+enum EngineTest {
+    @MainActor
+    static func run() -> Bool {
+        let fm = FileManager.default
+        let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("czystydysk-test-\(getpid())")
+        try? fm.removeItem(at: root)
+        try? fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        func file(_ rel: String, _ bytes: Int = 4096) -> URL {
+            let u = root.appendingPathComponent(rel)
+            try? fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? Data(repeating: 7, count: bytes).write(to: u)
+            return u
+        }
+
+        // przygotowanie
+        let perm = file("cache/stary.bin")
+        let contentsDir = root.appendingPathComponent("logi")
+        _ = file("logi/a.log"); _ = file("logi/b/c.log")
+        let precious = file("cenne/dokument.txt")
+        try? fm.createSymbolicLink(at: contentsDir.appendingPathComponent("link-do-cennego"), withDestinationURL: precious)
+        let app = root.appendingPathComponent("Test.app")
+        let langDE = file("Test.app/Contents/Resources/de.lproj/x.strings")
+        let langPL = file("Test.app/Contents/Resources/pl.lproj/x.strings")
+        let risky = file("ryzykowny.bin")
+
+        let def = CategoryDef(id: "test", title: "Test", detail: "", icon: "testtube.2", tint: .gray,
+                              defaultOn: true, needsFDA: false) {
+            [CleanItem(url: perm, name: "trwale", size: 4096, selected: true, mode: .permanent),
+             CleanItem(url: contentsDir, name: "zawartość", size: 8192, selected: true, mode: .contents),
+             CleanItem(url: app, name: "języki", size: 4096, selected: true, mode: .parts, extra: [langDE.deletingLastPathComponent()]),
+             CleanItem(url: risky, name: "ryzykowny", size: 4096, selected: true, mode: .permanent, risk: "test")]
+        }
+        let vm = CleanupVM(categories: [def])
+        var ok = true
+        func check(_ name: String, _ cond: Bool) { print("\(cond ? "✓" : "✗") \(name)"); ok = ok && cond }
+        func wait(_ until: () -> Bool) {
+            let end = Date().addingTimeInterval(20)
+            while !until() && Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        }
+
+        vm.scan(.report)
+        wait { vm.hasScanned && !vm.scanning }
+        let riskyItem = vm.results.first?.items.first { $0.risk != nil }
+        check("pozycja do weryfikacji domyślnie odznaczona", riskyItem?.selected == false)
+        vm.setAll(true)
+        check("„Zaznacz wszystko” nie zaznacza pozycji do weryfikacji", vm.selectedRisky.isEmpty)
+
+        vm.clean()
+        wait { !vm.cleaning && !vm.scanning }
+        check("tryb trwały usuwa plik", !fm.fileExists(atPath: perm.path))
+        check("tryb „zawartość” zostawia folder", fm.fileExists(atPath: contentsDir.path))
+        check("tryb „zawartość” usuwa pliki i podfoldery", (try? fm.contentsOfDirectory(atPath: contentsDir.path))?.isEmpty == true)
+        check("dowiązanie usunięte, ale plik docelowy nietknięty", fm.fileExists(atPath: precious.path))
+        check("języki: usunięty nieużywany (de)", !fm.fileExists(atPath: langDE.path))
+        check("języki: zostaje polski i sama aplikacja", fm.fileExists(atPath: langPL.path) && fm.fileExists(atPath: app.path))
+        check("odznaczona pozycja do weryfikacji zostaje", fm.fileExists(atPath: risky.path))
+        check("brak zgłoszonych błędów", vm.failures.isEmpty)
+
+        // ukryte pliki (tylko skan – bez przenoszenia do Kosza)
+        let hroot = root.appendingPathComponent("ukryte")
+        _ = file("ukryte/.DS_Store", 100); _ = file("ukryte/widoczny.txt", 100)
+        _ = file("ukryte/.ssh/id_test", 3000); _ = file("ukryte/pod/._kopia", 50); _ = file("ukryte/pod/zwykly.txt", 50)
+        var flagged = file("ukryte/flaga.txt", 10)
+        var rv = URLResourceValues(); rv.isHidden = true; try? flagged.setResourceValues(rv)
+        let hv = HiddenFilesVM(); hv.root = hroot
+        hv.scan(); wait { !hv.scanning }
+        let n1 = Set(hv.items.map(\.name))
+        check("ukryte: znalezione w folderze (.DS_Store, .ssh, flaga ukrycia)", n1 == [".DS_Store", ".ssh", "flaga.txt"])
+        check("ukryte: rozmiar folderu policzony", (hv.items.first { $0.name == ".ssh" }?.size ?? 0) >= 3000)
+        check("ukryte: .ssh oznaczone jako ważne, .DS_Store jako zbędne",
+              hv.items.first { $0.name == ".ssh" }?.isImportant == true && hv.items.first { $0.name == ".DS_Store" }?.isJunk == true)
+        hv.recursive = true; hv.scan(); wait { !hv.scanning }
+        let n2 = Set(hv.items.map(\.name))
+        check("ukryte: w podfolderach, bez schodzenia do ukrytych folderów", n2 == [".DS_Store", ".ssh", "flaga.txt", "._kopia"])
+        check("ukryte: Kosz i foldery systemowe zablokowane", HiddenItem(url: FS.home.appendingPathComponent(".Trash"), isDir: true, size: 0, modified: nil).isSystem)
+        hv.selectJunk()
+        check("ukryte: „Zaznacz zbędne” nie zaznacza ważnych", Set(hv.selectedItems.map(\.name)) == [".DS_Store", "._kopia"])
+
+        // skaner adware – wzorce
+        check("ochrona: znane nazwy adware rozpoznane", Protection.matchesKnownBad("com.MacKeeper.Helper") != nil
+              && Protection.matchesKnownBad("Advanced Mac Cleaner") != nil && Protection.matchesKnownBad("com.google.keystone.agent") == nil)
+        check("ochrona: program z ukrytego/tymczasowego folderu wykryty",
+              Protection.inHiddenOrTempDir(FS.lib("Application Support/.xyz/run").path) && Protection.inHiddenOrTempDir("/Users/Shared/a/b")
+              && !Protection.inHiddenOrTempDir("/Applications/Zoom.app/Contents/MacOS/zoom"))
+        check("ochrona: rozpoznawanie programów Mach-O", Protection.isMachO(URL(fileURLWithPath: "/bin/ls")) && !Protection.isMachO(precious))
+
+        // resztki po aplikacji wyrzuconej do Kosza (fałszywa aplikacja + unikalny folder w ~/Library/Caches, sprzątane od razu)
+        let fakeId = "pl.vizim.czystydysk-test.smartdelete\(getpid())"
+        let fakeApp = root.appendingPathComponent("TestSmartDelete.app")
+        try? fm.createDirectory(at: fakeApp.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+        (["CFBundleIdentifier": fakeId, "CFBundleName": "TestSmartDelete"] as NSDictionary)
+            .write(to: fakeApp.appendingPathComponent("Contents/Info.plist"), atomically: true)
+        let leftover = FS.lib("Caches/" + fakeId)
+        try? fm.createDirectory(at: leftover, withIntermediateDirectories: true)
+        try? Data(repeating: 1, count: 5000).write(to: leftover.appendingPathComponent("cache.bin"))
+        defer { try? fm.removeItem(at: leftover) }
+        let fakeInfo = UninstallerVM.info(fakeApp)
+        let found = fakeInfo.map { Leftovers.find(for: $0) } ?? []
+        check("Kosz: resztki usuniętej aplikacji znalezione", fakeInfo?.bundleId == fakeId && found.contains { $0.url.standardizedFileURL == leftover.standardizedFileURL })
+        check("Kosz: usunięta aplikacja nie jest uznana za zainstalowaną", !TrashWatcher.stillInstalled(fakeId))
+        check("Kosz: aktualizowana aplikacja (np. Finder) uznana za zainstalowaną", TrashWatcher.stillInstalled("com.apple.finder"))
+
+        // ochrona
+        check("ścieżki systemowe chronione (/System, /etc/hosts, /Volumes/X)",
+              FS.isProtected(URL(fileURLWithPath: "/System/Library")) && FS.isProtected(URL(fileURLWithPath: "/etc/hosts"))
+              && FS.isProtected(URL(fileURLWithPath: "/Volumes/Dane")))
+        check("katalog domowy i Biblioteka chronione", FS.isProtected(FS.home) && FS.isProtected(FS.lib("")))
+        check("odmowa usunięcia chronionej ścieżki", FS.delete(URL(fileURLWithPath: "/System/Library/nie-istnieje"), mode: .permanent).ok == false)
+        return ok
+    }
+}
