@@ -26,13 +26,15 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.9</string>
+	<string>2.0</string>
 	<key>CFBundleVersion</key>
-	<string>10</string>
+	<string>11</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Czysty Dysk szuka podobnych zdjęć w bibliotece Zdjęć. Usunięte zdjęcia trafiają do albumu „Ostatnio usunięte”.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Czysty Dysk używa Findera do opróżniania Kosza oraz System Events do zarządzania elementami logowania.</string>
 	<key>NSHighResolutionCapable</key>

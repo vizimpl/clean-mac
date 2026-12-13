@@ -21,6 +21,15 @@ INFOPLIST = {
     "zh-Hans": ("Czysty Dysk 使用访达清倒废纸篓，并使用 System Events 管理登录项。", "© 2026 VIZIM · www.vizim.pl"),
 }
 
+PHOTOS = {
+    "pl": "Czysty Dysk szuka podobnych zdjęć w bibliotece Zdjęć. Usunięte zdjęcia trafiają do albumu „Ostatnio usunięte”.",
+    "en": "Czysty Dysk looks for similar photos in your Photos library. Deleted photos go to the Recently Deleted album.",
+    "de": "Czysty Dysk sucht ähnliche Fotos in deiner Fotos-Mediathek. Gelöschte Fotos landen im Album „Zuletzt gelöscht“.",
+    "ru": "Czysty Dysk ищет похожие снимки в медиатеке «Фото». Удалённые снимки попадают в альбом «Недавно удалённые».",
+    "fr": "Czysty Dysk recherche des photos similaires dans votre photothèque. Les photos supprimées vont dans l’album Suppressions récentes.",
+    "zh-Hans": "Czysty Dysk 会在“照片”图库中查找相似照片。删除的照片会移到“最近删除”相簿。",
+}
+
 
 def specs(s):
     """Lista specyfikatorów w kolejności argumentów (pozycyjne → posortowane)."""
@@ -72,7 +81,8 @@ def main():
                 o.write(f'"{esc(k)}" = "{esc(v)}";\n')
         ae, cp = INFOPLIST[lang]
         with open(os.path.join(d, "InfoPlist.strings"), "w", encoding="utf-8") as o:
-            o.write(f'"NSAppleEventsUsageDescription" = "{esc(ae)}";\n"NSHumanReadableCopyright" = "{esc(cp)}";\n')
+            o.write(f'"NSAppleEventsUsageDescription" = "{esc(ae)}";\n"NSHumanReadableCopyright" = "{esc(cp)}";\n'
+                    f'"NSPhotoLibraryUsageDescription" = "{esc(PHOTOS[lang])}";\n')
     print(f"→ lokalizacje: {', '.join(['pl'] + LANGS)} ({len(allkeys)} kluczy)")
 
 

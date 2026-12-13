@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import Vision
+import Photos
 
 struct PhotoFile: Identifiable {
     let id = UUID()
@@ -9,6 +10,9 @@ struct PhotoFile: Identifiable {
     let date: Date
     let pixels: Int
     var selected: Bool
+    /// zdjęcie z biblioteki Zdjęć (PHAsset.localIdentifier); url jest wtedy tylko identyfikatorem
+    var assetId: String? = nil
+    var title: String { assetId == nil ? url.lastPathComponent : Fmt.date(date) }
 }
 
 struct PhotoGroup: Identifiable {
@@ -21,6 +25,8 @@ final class SimilarPhotosVM: ObservableObject {
     @Published var root: URL = FS.h("Pictures")
     /// 0 = prawie identyczne … 2 = luźno podobne
     @Published var strictness = 1
+    /// 0 = folder, 1 = biblioteka Zdjęć
+    @Published var source = 0
     @Published var groups: [PhotoGroup] = []
     @Published var scanning = false
     @Published var progress = ""
@@ -34,6 +40,7 @@ final class SimilarPhotosVM: ObservableObject {
     func cancel() { token.cancelled = true; scanning = false }
 
     func scan() {
+        if source == 1 { scanLibrary(); return }
         token.cancelled = true
         let t = CancelToken()
         token = t
@@ -109,7 +116,112 @@ final class SimilarPhotosVM: ObservableObject {
         }
     }
 
+    nonisolated static func group(count: Int, prints: [VNFeaturePrintObservation?], threshold: Float) -> [[Int]] {
+        var parent = Array(0..<count)
+        func find(_ x: Int) -> Int { var x = x; while parent[x] != x { parent[x] = parent[parent[x]]; x = parent[x] }; return x }
+        for i in 0..<count {
+            guard let a = prints[i] else { continue }
+            for j in (i + 1)..<min(count, i + 26) {
+                guard let b = prints[j] else { continue }
+                var d: Float = 0
+                if (try? a.computeDistance(&d, to: b)) != nil, d < threshold { parent[find(j)] = find(i) }
+            }
+        }
+        var buckets: [Int: [Int]] = [:]
+        for i in 0..<count { buckets[find(i), default: []].append(i) }
+        return buckets.values.filter { $0.count > 1 }.map { $0.sorted() }
+    }
+
+    /// Biblioteka Zdjęć (PhotoKit): miniatury lokalne, bez pobierania z iCloud.
+    func scanLibrary() {
+        token.cancelled = true
+        let t = CancelToken()
+        token = t
+        scanning = true; groups = []; message = nil
+        let threshold: Float = [0.25, 0.4, 0.55][max(0, min(2, strictness))]
+        let report: @Sendable (String) -> Void = { [weak self] s in DispatchQueue.main.async { if !t.cancelled { self?.progress = s } } }
+        Task {
+            let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+            guard status == .authorized || status == .limited else {
+                self.scanning = false
+                self.message = String(localized: "Brak dostępu do Zdjęć – zezwól w Ustawieniach systemowych → Prywatność i ochrona → Zdjęcia.")
+                return
+            }
+            let result: [PhotoGroup] = await Task.detached(priority: .userInitiated) {
+                let fo = PHFetchOptions()
+                fo.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+                let res = PHAsset.fetchAssets(with: .image, options: fo)
+                var assets: [PHAsset] = []
+                res.enumerateObjects { a, _, _ in assets.append(a) }
+                let mgr = PHImageManager.default()
+                let ro = PHImageRequestOptions()
+                ro.isSynchronous = true; ro.deliveryMode = .highQualityFormat; ro.resizeMode = .fast; ro.isNetworkAccessAllowed = false
+                var prints: [VNFeaturePrintObservation?] = []
+                for (i, a) in assets.enumerated() {
+                    if t.cancelled { return [] }
+                    if i % 20 == 0 { report(String(localized: "Analiza zdjęć: \(i) / \(assets.count)")) }
+                    autoreleasepool {
+                        var cg: CGImage?
+                        mgr.requestImage(for: a, targetSize: CGSize(width: 360, height: 360), contentMode: .aspectFit, options: ro) { img, _ in
+                            cg = img?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+                        }
+                        guard let cg else { prints.append(nil); return }
+                        let req = VNGenerateImageFeaturePrintRequest()
+                        try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([req])
+                        prints.append(req.results?.first)
+                    }
+                }
+                report(String(localized: "Grupowanie…"))
+                var out: [PhotoGroup] = []
+                for idx in SimilarPhotosVM.group(count: assets.count, prints: prints, threshold: threshold) {
+                    let items = idx.map { i -> PhotoFile in
+                        let a = assets[i]
+                        let size = (PHAssetResource.assetResources(for: a).first?.value(forKey: "fileSize") as? NSNumber)?.int64Value ?? 0
+                        return PhotoFile(url: URL(fileURLWithPath: "/photos-library/" + a.localIdentifier), size: size,
+                                         date: a.creationDate ?? .distantPast, pixels: a.pixelWidth * a.pixelHeight, selected: true, assetId: a.localIdentifier)
+                    }
+                    let best = items.indices.max { (items[$0].pixels, items[$0].size) < (items[$1].pixels, items[$1].size) }!
+                    var g = items
+                    g[best].selected = false
+                    out.append(PhotoGroup(photos: g))
+                }
+                return out.sorted { $0.photos[0].date > $1.photos[0].date }
+            }.value
+            guard !t.cancelled else { return }
+            self.groups = result
+            self.scanning = false
+            self.scannedOnce = true
+            self.progress = ""
+        }
+    }
+
+    /// Usuwanie z biblioteki Zdjęć – system pyta o potwierdzenie, zdjęcia trafiają do „Ostatnio usunięte” (30 dni).
+    func deleteFromLibrary() {
+        var ids: [String] = [], freed: Int64 = 0
+        for gi in groups.indices {
+            if groups[gi].photos.allSatisfy(\.selected), let best = groups[gi].photos.indices.max(by: { groups[gi].photos[$0].pixels < groups[gi].photos[$1].pixels }) {
+                groups[gi].photos[best].selected = false
+            }
+            for p in groups[gi].photos where p.selected { if let id = p.assetId { ids.append(id); freed += p.size } }
+        }
+        guard !ids.isEmpty else { return }
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
+        PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.deleteAssets(assets) }) { ok, err in
+            DispatchQueue.main.async {
+                if ok {
+                    let gone = Set(ids)
+                    for gi in self.groups.indices { self.groups[gi].photos.removeAll { gone.contains($0.assetId ?? "") } }
+                    self.groups.removeAll { $0.photos.count < 2 }
+                    self.message = String(localized: "Przeniesiono do „Ostatnio usunięte” w Zdjęciach: \(ids.count) (\(Fmt.bytes(freed))).")
+                } else if let err, (err as NSError).code != 3072 {
+                    self.message = err.localizedDescription
+                }
+            }
+        }
+    }
+
     func trashSelected() {
+        if source == 1 { deleteFromLibrary(); return }
         var freed: Int64 = 0
         for gi in groups.indices {
             // zawsze zostaje co najmniej jedno zdjęcie z grupy (najlepsze)
@@ -140,7 +252,13 @@ struct SimilarPhotosView: View {
                 }
             }
             HStack(spacing: 16) {
-                FolderPicker(url: $vm.root)
+                Picker("", selection: $vm.source) {
+                    Text("Folder").tag(0)
+                    Text("Biblioteka Zdjęć").tag(1)
+                }
+                .pickerStyle(.segmented).frame(width: 240)
+                .onChange(of: vm.source) { _, _ in vm.cancel(); vm.groups = []; vm.scannedOnce = false }
+                if vm.source == 0 { FolderPicker(url: $vm.root) }
                 Picker("Podobieństwo", selection: $vm.strictness) {
                     Text("Prawie identyczne").tag(0)
                     Text("Bardzo podobne").tag(1)
@@ -150,7 +268,8 @@ struct SimilarPhotosView: View {
                 Spacer()
             }
             .padding(.horizontal, 20).padding(.bottom, 6)
-            Text("Biblioteka aplikacji Zdjęcia jest pomijana – podobne zdjęcia w niej usuwaj w samej aplikacji Zdjęcia (Albumy → Duplikaty).")
+            Text(vm.source == 1 ? String(localized: "Zdjęcia usunięte z biblioteki trafiają do albumu „Ostatnio usunięte” (30 dni). Analizowane są lokalne miniatury – nic nie jest pobierane z iCloud.")
+                 : String(localized: "Biblioteka Zdjęć nie jest skanowana w trybie folderu – wybierz „Biblioteka Zdjęć” powyżej."))
                 .font(.caption).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.bottom, 8)
 
@@ -183,13 +302,13 @@ struct SimilarPhotosView: View {
                 if let m = vm.message { Text(m).foregroundStyle(.secondary) }
                 Spacer()
                 Text("Zaznaczono \(vm.selected.count) · \(Fmt.bytes(vm.selectedSize))")
-                Button("Przenieś do Kosza") { confirm = true }
+                Button(vm.source == 1 ? String(localized: "Usuń z biblioteki") : String(localized: "Przenieś do Kosza")) { confirm = true }
                     .buttonStyle(.glassProminent).tint(.red).disabled(vm.selected.isEmpty)
             }
             .padding(14)
         }
-        .alert("Przenieść \(vm.selected.count) zdjęć do Kosza?", isPresented: $confirm) {
-            Button("Przenieś", role: .destructive) { vm.trashSelected() }
+        .alert(vm.source == 1 ? String(localized: "Usunąć \(vm.selected.count) zdjęć z biblioteki?") : String(localized: "Przenieść \(vm.selected.count) zdjęć do Kosza?"), isPresented: $confirm) {
+            Button(vm.source == 1 ? String(localized: "Usuń") : String(localized: "Przenieś"), role: .destructive) { vm.trashSelected() }
             Button("Anuluj", role: .cancel) {}
         } message: { Text("W każdej grupie zostaje co najmniej jedno zdjęcie, jeśli go nie zaznaczysz.") }
     }
@@ -211,13 +330,21 @@ struct PhotoThumb: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(photo.selected ? Color.red : Color.green, lineWidth: 3))
                 Toggle("", isOn: $photo.selected).labelsHidden().toggleStyle(.checkbox).padding(6)
             }
-            .onTapGesture(count: 2) { NSWorkspace.shared.open(photo.url) }
-            Text(photo.url.lastPathComponent).font(.caption).lineLimit(1).truncationMode(.middle).frame(width: 150)
+            .onTapGesture(count: 2) { if photo.assetId == nil { NSWorkspace.shared.open(photo.url) } }
+            Text(photo.title).font(.caption).lineLimit(1).truncationMode(.middle).frame(width: 150)
             Text(photo.selected ? String(localized: "usuń · \(Fmt.bytes(photo.size))") : String(localized: "zostaw · \(Fmt.bytes(photo.size))"))
                 .font(.caption2).foregroundStyle(photo.selected ? .red : .green)
         }
-        .contextMenu { Button("Pokaż w Finderze") { FS.reveal([photo.url]) } }
+        .contextMenu { if photo.assetId == nil { Button("Pokaż w Finderze") { FS.reveal([photo.url]) } } }
         .task(id: photo.url) {
+            if let id = photo.assetId {
+                image = await withCheckedContinuation { (c: CheckedContinuation<NSImage?, Never>) in
+                    guard let a = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else { c.resume(returning: nil); return }
+                    let o = PHImageRequestOptions(); o.deliveryMode = .highQualityFormat; o.isNetworkAccessAllowed = false
+                    PHImageManager.default().requestImage(for: a, targetSize: CGSize(width: 320, height: 320), contentMode: .aspectFill, options: o) { img, _ in c.resume(returning: img) }
+                }
+                return
+            }
             let url = photo.url
             let img = await Task.detached { () -> NSImage? in
                 guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),

@@ -17,9 +17,11 @@ Autor: [VIZIM](https://www.vizim.pl) · [English below](#english)
 
 **Pliki**
 - Pobrane: folder Pobrane pogrupowany wg typu i wieku.
+- Chmura: zwalnianie lokalnych kopii plików iCloud Drive, Dropbox, OneDrive i Google Drive (pliki zostają w chmurze).
+- Reguły folderów: automatyczne porządki, np. stare instalatory w Pobranych (tylko do Kosza).
 - Duże i stare pliki.
-- Duplikaty (SHA-256) i podobne zdjęcia (Vision).
-- Mapa miejsca: wykres pierścieniowy lub lista.
+- Duplikaty (SHA-256) i podobne zdjęcia (Vision) – w folderach i w bibliotece Zdjęć.
+- Mapa miejsca: wykres dwupoziomowy (sunburst) lub lista.
 - Ukryte pliki (`.DS_Store`, `._*`, dotfiles) z przełącznikiem widoczności w Finderze.
 
 **Ochrona**
@@ -29,7 +31,8 @@ Autor: [VIZIM](https://www.vizim.pl) · [English below](#english)
 - Zapamiętane sieci Wi-Fi.
 
 **System**
-- Deinstalator z resztkami oraz wykrywanie aplikacji wyrzuconych do Kosza.
+- Deinstalator z resztkami, reset aplikacji oraz wykrywanie aplikacji wyrzuconych do Kosza.
+- Monitor: wykresy CPU, pamięci, GPU, sieci i temperatur z ostatniej godziny, kondycja baterii, procesy.
 - Aktualizacje aplikacji (Sparkle) i pakietów Homebrew, `brew cleanup`; aplikacje z cask w Deinstalatorze.
 - Elementy startowe z weryfikacją podpisów.
 - Rozszerzenia (Quick Look, Audio Units, VST, OFX…).
@@ -93,10 +96,11 @@ Nazwa „Czysty Dysk”, nazwa i logo VIZIM oraz ikona aplikacji nie są objęte
 **Features**
 - System junk, caches and logs, purgeable space and unused app languages.
 - DaVinci Resolve cleanup and browser privacy.
-- Downloads grouped by type and age, large and old files, duplicates and similar photos, a space map (donut chart or list) and hidden files.
-- Uninstaller with leftover detection, including apps dragged to the Trash.
+- Downloads grouped by type and age, freeing local copies of iCloud Drive/Dropbox/OneDrive/Google Drive files, Hazel-style folder rules, large and old files, duplicates and similar photos (folders and the Photos library), a space map (sunburst chart or list) and hidden files.
+- Uninstaller with leftover detection and app reset, including apps dragged to the Trash.
 - App updates (Sparkle) and Homebrew packages with `brew cleanup`, login items with signature checks, extensions, default apps and maintenance tasks.
 - Security status and an adware pattern scan, app permissions (TCC) and remembered Wi-Fi networks.
+- System monitor with one-hour history charts (CPU, memory, GPU, network, temperature), battery health and processes.
 - Menu bar monitor for disk, RAM, CPU, network, temperatures and fans, plus scheduled cleanup.
 - Assistant notifications (large Trash, memory-hungry apps, unused apps, new adware traces) and a daily check for new releases on GitHub.
 

@@ -122,6 +122,24 @@ enum EngineTest {
         dvm.kind = .installers
         check("Pobrane: filtr typu i sortowanie wg rozmiaru", dvm.shown.map(\.name) == ["Instalator.dmg"] && dvm.items.first?.name == "Instalator.dmg")
 
+        // wersja 2.0: reguły folderów, chmura, mapa miejsca
+        var rule = FolderRule(name: "test", folder: dl.path, kinds: [DLKind.installers.rawValue, DLKind.archives.rawValue], olderThan: 30)
+        check("Reguły: świeże pliki nie pasują (wiek)", RuleEngine.matches(rule).isEmpty)
+        let later = Date().addingTimeInterval(40 * 86_400)
+        check("Reguły: po 40 dniach pasują tylko instalatory i archiwa", Set(RuleEngine.matches(rule, now: later).map(\.name)) == ["Instalator.dmg", "archiwum.zip"])
+        _ = file("pobrane/film.mp4.crdownload", 100)
+        rule.kinds = []
+        let all = Set(RuleEngine.matches(rule, now: later).map(\.name))
+        check("Reguły: „wszystko” bez ukrytych i niedokończonych pobrań", !all.contains(".ukryty") && !all.contains("film.mp4.crdownload") && all.contains("projekt"))
+        check("Chmura: nazwy usług", Cloud.displayName("GoogleDrive-jan@x.pl") == "Google Drive (jan@x.pl)" && Cloud.displayName("OneDrive-Osobisty") == "OneDrive (Osobisty)"
+              && Cloud.displayName("Dropbox") == "Dropbox")
+        let (cp, cf) = Cloud.scan(CloudProvider(root: dl, name: "test"))
+        check("Chmura: skan lokalnych plików (bez ukrytych)", cf.count == 6 && cp.localCount == 6 && cp.cloudOnly == 0 && !cf.contains { $0.name == ".ukryty" })
+        check("Chmura: plik spoza chmury nie jest zwalniany", { if case .notSynced = Cloud.evict(dl.appendingPathComponent("umowa.pdf")) { return true }; return false }())
+        let (tot, parts) = FS.sizeBreakdown(of: dl)
+        check("Mapa miejsca: podział folderu zgodny z rozmiarem całości", tot == FS.size(of: dl) && parts.reduce(0) { $0 + $1.size } == tot
+              && parts.first?.name == "Instalator.dmg" && parts.contains { $0.name == "projekt" && $0.isDir })
+
         // ochrona
         check("ścieżki systemowe chronione (/System, /etc/hosts, /Volumes/X)",
               FS.isProtected(URL(fileURLWithPath: "/System/Library")) && FS.isProtected(URL(fileURLWithPath: "/etc/hosts"))

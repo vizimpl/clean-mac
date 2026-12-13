@@ -2,6 +2,16 @@
 
 © VIZIM · www.vizim.pl
 
+## 2.0 (2026-12-13)
+- **Chmura** (nowa zakładka): pliki iCloud Drive, Dropbox, OneDrive i Google Drive pobrane na dysk; „Zwolnij lokalne kopie” – pliki zostają w chmurze (niezsynchronizowane i przypięte są pomijane).
+- **Reguły folderów** (nowa zakładka, jak Hazel): np. instalatory w Pobranych starsze niż 30 dni; podgląd pasujących plików, sprawdzanie co 6 h, domyślnie tylko powiadomienie, automatyczne przenoszenie do Kosza po osobnym potwierdzeniu.
+- **Monitor** (nowa zakładka): wykresy procesora, pamięci, GPU, sieci i temperatury z ostatniej godziny, kondycja i cykle baterii, procesy wg CPU/pamięci z możliwością zakończenia własnych.
+- **Mapa miejsca**: wykres dwupoziomowy (sunburst) – zewnętrzny pierścień pokazuje zawartość podfolderów; wybrany element zostaje po zjechaniu kursorem z wykresu (poprawka: przycisków „Otwórz tutaj”/„Pokaż w Finderze” nie dało się kliknąć).
+- **Deinstalator**: przycisk „Resetuj…” – usuwa ustawienia, cache i dane aplikacji, aplikacja zostaje (i uruchamia się ponownie, jeśli działała).
+- **Podobne zdjęcia**: tryb „Biblioteka Zdjęć” (PhotoKit) – usuwanie do albumu „Ostatnio usunięte”, bez pobierania z iCloud.
+- Pasek boczny: czytelna stopka z wolnym miejscem (tło zamiast nakładania się na listę).
+- Testy: reguły, chmura, podział folderów; `--selftest`: chmura, GPU, bateria, reguły.
+
 ## 1.9 (2026-12-13)
 - Sprawdzanie nowych wersji Czystego Dysku (GitHub Releases, raz na dobę): baner w Przeglądzie, pozycja w pasku menu, „Sprawdź teraz” w Ustawieniach. Pobieranie przez stronę wydania na github.com.
 - Homebrew: nieaktualne pakiety w „Aktualizacjach” (pojedynczo lub wszystkie), `brew cleanup` z podglądem zwalnianego miejsca, aplikacje z cask oznaczone w Deinstalatorze i wypisywane z Homebrew po odinstalowaniu.

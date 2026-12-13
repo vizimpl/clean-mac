@@ -76,6 +76,18 @@ struct Main {
         }
         let ua = Assistant.unusedLargeApps()
         print("asystent: aplikacje nieużywane 180 dni i > 500 MB: \(ua.0) (\(Fmt.bytes(ua.1))) · Kosz: \(Fmt.bytes(FS.size(of: FS.h(".Trash"))))")
+        var t0 = Date()
+        for r in Cloud.roots() {
+            let (p, f) = Cloud.scan(r)
+            print("chmura: \(p.name.components(separatedBy: " (").first ?? "") · lokalnie \(p.localCount) (\(Fmt.bytes(p.local))) · tylko w chmurze \(p.cloudOnly) · największy \(f.first.map { Fmt.bytes($0.size) } ?? "—")")
+        }
+        print(String(format: "chmura: skan %.1f s", Date().timeIntervalSince(t0)))
+        print("GPU: \(SystemStats.gpu().map { String(format: "%.0f%%", $0 * 100) } ?? "brak odczytu") · procesy: \(SystemStats.processes().count)")
+        if let b = SystemStats.battery() { print("bateria: cykle \(b.cycles ?? -1), kondycja \(b.health.map { String(format: "%.0f%%", $0 * 100) } ?? "?"), naładowanie \(b.charge ?? -1)%") } else { print("bateria: brak") }
+        t0 = Date()
+        let (dt, dp) = FS.sizeBreakdown(of: FS.lib(""))
+        print(String(format: "mapa: ~/Library %@, %d elementów drugiego poziomu, %.1f s", Fmt.bytes(dt), dp.count, Date().timeIntervalSince(t0)))
+        for r in RuleEngine.defaults() { let m = RuleEngine.matches(r); print("reguła „\(r.name)”: \(m.count) (\(Fmt.bytes(m.reduce(0) { $0 + $1.size })))") }
         let dg = DefaultApps.groups()
         print("domyślne aplikacje: \(dg.map { $0.1.count }.reduce(0, +)) typów · " + dg.flatMap(\.1).prefix(4).map { "\($0.label) → \($0.current.map(DefaultAppsVM.name) ?? "–")" }.joined(separator: ", "))
         let sr = Sensors.read()
@@ -202,6 +214,9 @@ final class Extras: ObservableObject {
     let protection = ProtectionVM()
     let permissions = PermissionsVM()
     let defaultApps = DefaultAppsVM()
+    let cloud = CloudVM()
+    let rules = RulesVM()
+    let monitor = MonitorVM()
 }
 
 func showAbout() {
@@ -242,6 +257,7 @@ final class DiskMonitor: ObservableObject {
                 guard let self else { return }
                 self.refresh(); TrashWatcher.shared.start()
                 Assistant.shared.tick(memTotal: self.memTotal)
+                RuleEngine.tick()
                 self.checkSelfUpdate()
             }
         }
@@ -297,6 +313,8 @@ final class DiskMonitor: ObservableObject {
             }
             lastTicks = (busy, total)
         }
+        let gpu = SystemStats.gpu()
+        MonitorHistory.shared.add(MonitorSample(id: now, cpu: cpu, mem: Double(memUsed), down: netDown, up: netUp, gpu: gpu, temp: sensors.cpu))
     }
 
     func freeRAM() {
@@ -356,7 +374,7 @@ final class DiskMonitor: ObservableObject {
 // MARK: - Nawigacja
 
 enum Pane: String, CaseIterable, Identifiable {
-    case overview, cleanup, privacy, resolve, downloads, large, duplicates, photos, space, hidden, uninstall, updates, startup, extensions, maintenance, protection, permissions, defaultApps, settings
+    case overview, cleanup, privacy, resolve, downloads, cloud, rules, monitor, large, duplicates, photos, space, hidden, uninstall, updates, startup, extensions, maintenance, protection, permissions, defaultApps, settings
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -375,6 +393,9 @@ enum Pane: String, CaseIterable, Identifiable {
         case .space: String(localized: "Mapa miejsca")
         case .hidden: String(localized: "Ukryte pliki")
         case .downloads: String(localized: "Pobrane")
+        case .cloud: String(localized: "Chmura")
+        case .rules: String(localized: "Reguły folderów")
+        case .monitor: String(localized: "Monitor")
         case .protection: String(localized: "Ochrona")
         case .permissions: String(localized: "Uprawnienia i Wi-Fi")
         case .defaultApps: String(localized: "Domyślne aplikacje")
@@ -398,6 +419,9 @@ enum Pane: String, CaseIterable, Identifiable {
         case .space: "chart.pie"
         case .hidden: "eye.slash"
         case .downloads: "tray.and.arrow.down"
+        case .cloud: "icloud.and.arrow.down"
+        case .rules: "wand.and.sparkles"
+        case .monitor: "waveform.path.ecg"
         case .protection: "checkmark.shield"
         case .permissions: "hand.raised.square"
         case .defaultApps: "app.badge.checkmark"
@@ -421,13 +445,13 @@ struct ContentView: View {
                     }
                 }
                 Section("Pliki") {
-                    ForEach([Pane.downloads, .large, .duplicates, .photos, .space, .hidden]) { p in Label(p.title, systemImage: p.icon).tag(p) }
+                    ForEach([Pane.downloads, .cloud, .large, .duplicates, .photos, .space, .hidden, .rules]) { p in Label(p.title, systemImage: p.icon).tag(p) }
                 }
                 Section("Ochrona") {
                     ForEach([Pane.protection, .permissions]) { p in Label(p.title, systemImage: p.icon).tag(p) }
                 }
                 Section("System") {
-                    ForEach([Pane.uninstall, .updates, .startup, .extensions, .defaultApps, .maintenance]) { p in Label(p.title, systemImage: p.icon).tag(p) }
+                    ForEach([Pane.monitor, .uninstall, .updates, .startup, .extensions, .defaultApps, .maintenance]) { p in Label(p.title, systemImage: p.icon).tag(p) }
                 }
                 Section {
                     Label(Pane.settings.title, systemImage: Pane.settings.icon).tag(Pane.settings)
@@ -438,11 +462,16 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     UsageBar(info: disk.info).frame(height: 8)
                     Text("Wolne \(Fmt.bytes(disk.info.freeWithPurgeable)) z \(Fmt.bytes(disk.info.total))")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption.weight(.medium)).foregroundStyle(.primary)
                     Link("© \(kAuthor) · www.vizim.pl", destination: kAuthorURL)
-                        .font(.caption2).foregroundStyle(.tertiary).padding(.top, 2)
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
-                .padding(14)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // nieprzezroczyste tło – lista przewijana pod spodem nie nachodzi na tekst
+                .background(.regularMaterial, in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.separator.opacity(0.6), lineWidth: 0.5))
+                .padding(.horizontal, 10).padding(.bottom, 10).padding(.top, 6)
             }
         } detail: {
             Group {
@@ -462,6 +491,9 @@ struct ContentView: View {
             case .space: SpaceMapView()
             case .hidden: HiddenFilesView(vm: extras.hidden)
             case .downloads: DownloadsView(vm: extras.downloads)
+            case .cloud: CloudView(vm: extras.cloud)
+            case .rules: RulesView(vm: extras.rules)
+            case .monitor: MonitorView(vm: extras.monitor)
             case .protection: ProtectionView(vm: extras.protection)
             case .permissions: PermissionsView(vm: extras.permissions)
             case .defaultApps: DefaultAppsView(vm: extras.defaultApps)

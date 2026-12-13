@@ -235,14 +235,20 @@ final class UninstallerVM: ObservableObject {
         (includeApp ? (selectedApp?.size ?? 0) : 0) + leftovers.filter(\.selected).reduce(0) { $0 + $1.size }
     }
 
-    func uninstall() {
+    var resetItems: [CleanItem] { leftovers.filter(\.selected) }
+
+    /// resetOnly – „Reset aplikacji”: usuwa ustawienia, cache i dane, aplikacja zostaje (i jest uruchamiana ponownie, jeśli działała).
+    func uninstall(resetOnly: Bool = false) {
         guard let app = selectedApp else { return }
-        TrashWatcher.shared.suppress(app.bundleId)
-        for r in NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleId) { r.terminate() }
+        let withApp = includeApp && !resetOnly
+        if withApp { TrashWatcher.shared.suppress(app.bundleId) }
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleId)
+        let wasRunning = !running.isEmpty
+        for r in running { r.terminate() }
         Task.detached(priority: .userInitiated) {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             var targets = await MainActor.run { self.leftovers.filter(\.selected).map(\.url) }
-            if await MainActor.run(body: { self.includeApp }) { targets.insert(app.url, at: 0) }
+            if withApp { targets.insert(app.url, at: 0) }
             var failed: [URL] = []
             for u in targets where FS.exists(u) {
                 if (try? FS.trash(u)) == nil { failed.append(u) }
@@ -250,12 +256,15 @@ final class UninstallerVM: ObservableObject {
             var adminOK = true
             if !failed.isEmpty { adminOK = Shell.adminRemove(failed) }
             // aplikacja z Homebrew – usuń też wpis casku (sama aplikacja jest już w Koszu)
-            if let t = app.caskToken, await MainActor.run(body: { self.includeApp }), !FS.exists(app.url) { _ = Homebrew.forgetCask(t) }
+            if let t = app.caskToken, withApp, !FS.exists(app.url) { _ = Homebrew.forgetCask(t) }
+            if resetOnly && wasRunning { _ = await MainActor.run { NSWorkspace.shared.open(app.url) } }
             let fails = failed.count
             let count = targets.count
             let ok = adminOK
             await MainActor.run {
-                if fails == 0 {
+                if resetOnly && fails == 0 {
+                    self.message = String(localized: "Zresetowano \(app.name) – ustawienia i dane (\(count) elementów) trafiły do Kosza.")
+                } else if fails == 0 {
                     self.message = String(localized: "Usunięto \(app.name) (\(count) elementów trafiło do Kosza).")
                 } else if ok {
                     self.message = String(localized: "Usunięto \(app.name). \(fails) elementów wymagało uprawnień administratora i trafiło do Kosza.")
@@ -295,6 +304,7 @@ struct UninstallerView: View {
     @EnvironmentObject var vm: UninstallerVM
     @Local private var confirm = false
     @Local private var confirmOrphans = false
+    @Local private var confirmReset = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -407,11 +417,21 @@ struct UninstallerView: View {
                     if let m = vm.message { Text(m).foregroundStyle(.secondary).lineLimit(2) }
                     Spacer()
                     Text("\(Text("Razem:").foregroundStyle(.secondary)) \(Text(Fmt.bytes(vm.removalSize)).bold())")
-                    Button(vm.includeApp ? "Odinstaluj" : "Resetuj aplikację") { confirm = true }
+                    Button("Resetuj…") { confirmReset = true }
+                        .controlSize(.large)
+                        .help(String(localized: "Usuwa ustawienia, cache i dane aplikacji – jak po świeżej instalacji. Sama aplikacja zostaje."))
+                        .disabled(vm.finding || vm.resetItems.isEmpty)
+                    Button(vm.includeApp ? "Odinstaluj" : "Usuń zaznaczone") { confirm = true }
                         .buttonStyle(.glassProminent).tint(.red).controlSize(.large)
                         .disabled(vm.finding || (!vm.includeApp && !vm.leftovers.contains(where: \.selected)))
                 }
                 .padding(14)
+            }
+            .alert("Zresetować \(app.name)?", isPresented: $confirmReset) {
+                Button("Resetuj", role: .destructive) { vm.uninstall(resetOnly: true) }
+                Button("Anuluj", role: .cancel) {}
+            } message: {
+                Text(String(localized: "Aplikacja zostanie zamknięta, a jej ustawienia, cache i dane (\(vm.resetItems.count) elementów, \(Fmt.bytes(vm.resetItems.reduce(0) { $0 + $1.size }))) trafią do Kosza. Po resecie uruchomi się jak po świeżej instalacji – może być potrzebne ponowne logowanie lub aktywacja licencji."))
             }
             .alert("Odinstalować \(app.name)?", isPresented: $confirm) {
                 Button("Odinstaluj", role: .destructive) { vm.uninstall() }

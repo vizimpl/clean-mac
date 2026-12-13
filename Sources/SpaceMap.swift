@@ -7,7 +7,55 @@ struct SpaceEntry: Identifiable {
     let url: URL
     let isDir: Bool
     var size: Int64?
+    /// zawartość folderu (drugi pierścień wykresu)
+    var parts: [SpacePart]? = nil
     var name: String { url.lastPathComponent }
+}
+
+struct SpacePart: Hashable {
+    let name: String
+    let size: Int64
+    let isDir: Bool
+}
+
+extension FS {
+    /// Rozmiar folderu i jego bezpośrednich elementów w jednym przejściu fts.
+    static func sizeBreakdown(of u: URL, isCancelled: () -> Bool = { false }) -> (Int64, [SpacePart]) {
+        var st = stat()
+        guard lstat(u.path, &st) == 0, st.st_mode & S_IFMT == S_IFDIR else { return (size(of: u, isCancelled: isCancelled), []) }
+        guard let root = strdup(u.path) else { return (0, []) }
+        defer { free(root) }
+        var paths: [UnsafeMutablePointer<CChar>?] = [root, nil]
+        guard let fts = fts_open(&paths, FTS_PHYSICAL | FTS_NOCHDIR, nil) else { return (0, []) }
+        defer { fts_close(fts) }
+        var total: Int64 = 0
+        var buckets: [String: (Int64, Bool)] = [:]
+        var current = ""
+        var seenLinks = Set<UInt64>()
+        var n = 0
+        while let ent = fts_read(fts) {
+            let info = Int32(ent.pointee.fts_info)
+            let level = Int(ent.pointee.fts_level)
+            if level == 1 && info != FTS_DP {
+                current = (String(cString: ent.pointee.fts_path) as NSString).lastPathComponent
+                if buckets[current] == nil { buckets[current] = (0, info == FTS_D) }
+            }
+            if info == FTS_F, let sp = ent.pointee.fts_statp {
+                let s = sp.pointee
+                if s.st_nlink > 1 {
+                    let key = (UInt64(UInt32(bitPattern: s.st_dev)) << 40) ^ UInt64(s.st_ino)
+                    if !seenLinks.insert(key).inserted { continue }
+                }
+                let b = Int64(s.st_blocks) * 512
+                total += b
+                if level >= 1 { buckets[current, default: (0, false)].0 += b }
+            }
+            n += 1
+            if n % 4000 == 0 && isCancelled() { break }
+        }
+        let parts = buckets.map { SpacePart(name: $0.key, size: $0.value.0, isDir: $0.value.1) }.filter { $0.size > 0 }.sorted { $0.size > $1.size }
+        return (total, Array(parts.prefix(40)))
+    }
 }
 
 @MainActor
@@ -19,6 +67,7 @@ final class SpaceVM: ObservableObject {
     private var token = CancelToken()
     /// zapamiętane rozmiary – powrót do odwiedzonego folderu jest natychmiastowy
     private var memo: [URL: Int64] = [:]
+    private var memoParts: [URL: [SpacePart]] = [:]
 
     var total: Int64 { entries.reduce(0) { $0 + ($1.size ?? 0) } }
     var maxSize: Int64 { entries.compactMap(\.size).max() ?? 1 }
@@ -38,28 +87,30 @@ final class SpaceVM: ObservableObject {
         token = t
         let dir = current
         entries = FS.children(dir).filter { !FS.isSymlink($0) }
-            .map { SpaceEntry(url: $0, isDir: FS.isDir($0), size: memo[$0]) }
+            .map { SpaceEntry(url: $0, isDir: FS.isDir($0), size: memo[$0], parts: memoParts[$0]) }
             .sorted { ($0.size ?? -1) > ($1.size ?? -1) }
         let urls = entries.filter { $0.size == nil }.map(\.url)
         computing = !urls.isEmpty
         guard computing else { return }
         Task.detached(priority: .userInitiated) {
-            await withTaskGroup(of: (URL, Int64).self) { group in
+            await withTaskGroup(of: (URL, Int64, [SpacePart]).self) { group in
                 var it = urls.makeIterator()
                 var running = 0
                 func addNext() -> Bool {
                     guard let u = it.next() else { return false }
-                    group.addTask { (u, FS.size(of: u) { t.cancelled }) }
+                    group.addTask { let (s, p) = FS.sizeBreakdown(of: u) { t.cancelled }; return (u, s, p) }
                     return true
                 }
                 while running < 6, addNext() { running += 1 }
-                for await (u, s) in group {
+                for await (u, s, p) in group {
                     if t.cancelled { group.cancelAll(); break }
                     _ = addNext()
                     await MainActor.run {
                         guard self.token === t, let i = self.entries.firstIndex(where: { $0.url == u }) else { return }
                         self.entries[i].size = s
+                        self.entries[i].parts = p
                         self.memo[u] = s
+                        self.memoParts[u] = p
                         self.entries.sort { ($0.size ?? -1) > ($1.size ?? -1) }
                     }
                 }
@@ -70,15 +121,21 @@ final class SpaceVM: ObservableObject {
 
     /// Odśwież bieżący folder bez zapamiętanych wyników.
     func rescan() {
-        for e in entries { memo[e.url] = nil }
+        for e in entries { memo[e.url] = nil; memoParts[e.url] = nil }
         load()
     }
 
     func trash(_ e: SpaceEntry) -> Bool {
         guard !FS.isProtected(e.url), (try? FS.trash(e.url)) != nil else { return false }
         entries.removeAll { $0.id == e.id }
+        // element z drugiego pierścienia – popraw rozmiar folderu nadrzędnego
+        if let i = entries.firstIndex(where: { $0.url == e.url.deletingLastPathComponent() }) {
+            entries[i].size = max(0, (entries[i].size ?? 0) - (e.size ?? 0))
+            entries[i].parts?.removeAll { $0.name == e.name }
+        }
         let gone = e.url.path
         memo = memo.filter { !$0.key.path.hasPrefix(gone) && !gone.hasPrefix($0.key.path + "/") }
+        memoParts = memoParts.filter { !$0.key.path.hasPrefix(gone) && !gone.hasPrefix($0.key.path + "/") }
         return true
     }
 }
@@ -115,7 +172,7 @@ struct SpaceMapView: View {
             .padding(.horizontal, 20).padding(.bottom, 8)
 
             if asChart {
-                SpaceDonut(vm: vm, toTrash: $toTrash)
+                SpaceSunburst(vm: vm, toTrash: $toTrash)
             } else {
             List(vm.entries) { e in
                 HStack(spacing: 10) {
@@ -178,69 +235,149 @@ struct SpaceMapView: View {
 }
 
 
-/// Wykres kołowy (pierścień) zawartości folderu – jak w DaisyDisk; klik w wycinek lub legendę wybiera folder.
-struct SpaceDonut: View {
+
+/// Wykres wielopoziomowy (sunburst, jak w DaisyDisk): pierścień wewnętrzny – zawartość folderu,
+/// zewnętrzny – zawartość podfolderów. Najechanie podświetla, kliknięcie przypina, dwuklik wchodzi do folderu.
+/// Wybrany element zostaje po zjechaniu kursorem z wykresu, więc przyciski obok da się kliknąć.
+struct SpaceSunburst: View {
     @ObservedObject var vm: SpaceVM
     @Binding var toTrash: SpaceEntry?
-    @Local private var angle: Int64?
-    @Local private var picked: URL?
+    @Local private var hover: String?
+    @Local private var pinned: String?
+    /// ostatnio wskazany wycinek – nie znika po zjechaniu z wykresu (przyciski muszą zostać klikalne)
+    @Local private var last: String?
 
     static let palette: [Color] = [.blue, .teal, .mint, .green, .yellow, .orange, .red, .pink, .purple, .indigo, .cyan, .brown]
+    static let ring0: (CGFloat, CGFloat) = (0.36, 0.66)
+    static let ring1: (CGFloat, CGFloat) = (0.675, 0.98)
 
-    struct Slice: Identifiable { let id: String; let name: String; let size: Int64; let entry: SpaceEntry?; let color: Color }
+    struct Seg: Identifiable {
+        let id: String
+        let name: String
+        let size: Int64
+        let url: URL?
+        let isDir: Bool
+        let color: Color
+        let start: Double      // stopnie od góry, zgodnie z ruchem wskazówek zegara
+        let end: Double
+        let ring: Int
+        let parent: String?
+        let filler: Bool       // reszta folderu w pierścieniu zewnętrznym
+    }
 
-    var slices: [Slice] {
+    var segments: [Seg] {
         let sized = vm.entries.filter { ($0.size ?? 0) > 0 }
-        let top = sized.prefix(11)
-        var out = top.enumerated().map { i, e in
-            Slice(id: e.url.path, name: e.name, size: e.size ?? 0, entry: e, color: Self.palette[i % Self.palette.count])
+        let total = Double(sized.reduce(0) { $0 + ($1.size ?? 0) })
+        guard total > 0 else { return [] }
+        var out: [Seg] = []
+        var a = 0.0
+        let top = Array(sized.prefix(14))
+        for (i, e) in top.enumerated() {
+            let size = e.size ?? 0
+            let span = Double(size) / total * 360
+            let color = Self.palette[i % Self.palette.count]
+            out.append(Seg(id: e.url.path, name: e.name, size: size, url: e.url, isDir: e.isDir && !isPackage(e.url),
+                           color: color, start: a, end: a + span, ring: 0, parent: nil, filler: false))
+            // drugi pierścień – tylko dla wycinków większych niż ~3°
+            if span > 3, let parts = e.parts, !parts.isEmpty, e.isDir, !isPackage(e.url) {
+                var b = a
+                var used: Int64 = 0
+                for (j, p) in parts.prefix(10).enumerated() {
+                    let ps = Double(p.size) / Double(max(size, 1)) * span
+                    if ps < 0.8 { break }
+                    let u = e.url.appendingPathComponent(p.name)
+                    out.append(Seg(id: u.path, name: p.name, size: p.size, url: u, isDir: p.isDir && !isPackage(u),
+                                   color: color.opacity(j % 2 == 0 ? 0.78 : 0.6), start: b, end: b + ps, ring: 1, parent: e.url.path, filler: false))
+                    b += ps; used += p.size
+                }
+                if size - used > 0, a + span - b > 0.5 {
+                    out.append(Seg(id: e.url.path + "/_reszta", name: String(localized: "Pozostałe pliki"), size: size - used, url: nil, isDir: false,
+                                   color: color.opacity(0.22), start: b, end: a + span, ring: 1, parent: e.url.path, filler: true))
+                }
+            }
+            a += span
         }
-        let rest = sized.dropFirst(11).reduce(0) { $0 + ($1.size ?? 0) }
-        if rest > 0 { out.append(Slice(id: "_inne", name: String(localized: "Pozostałe (\(sized.count - 11))"), size: rest, entry: nil, color: .gray)) }
+        let rest = sized.dropFirst(14)
+        if !rest.isEmpty {
+            let rs = rest.reduce(0) { $0 + ($1.size ?? 0) }
+            out.append(Seg(id: "_inne", name: String(localized: "Pozostałe (\(rest.count))"), size: rs, url: nil, isDir: false,
+                           color: .gray, start: a, end: 360, ring: 0, parent: nil, filler: false))
+        }
         return out
     }
 
-    var selected: Slice? {
-        let s = slices
-        if let p = picked { return s.first { $0.entry?.url == p } }
-        guard let a = angle else { return nil }
-        var acc: Int64 = 0
-        for x in s { acc += x.size; if a <= acc { return x } }
-        return nil
+    func isPackage(_ u: URL) -> Bool { NSWorkspace.shared.isFilePackage(atPath: u.path) }
+
+    func hit(_ p: CGPoint, in size: CGSize, _ segs: [Seg]) -> Seg? {
+        let R = min(size.width, size.height) / 2
+        guard R > 0 else { return nil }
+        let dx = p.x - size.width / 2, dy = p.y - size.height / 2
+        let r = hypot(dx, dy) / R
+        var ang = atan2(dy, dx) * 180 / .pi + 90
+        if ang < 0 { ang += 360 }
+        let ring: Int
+        if r >= Self.ring0.0 && r <= Self.ring0.1 { ring = 0 } else if r > Self.ring0.1 && r <= Self.ring1.1 { ring = 1 } else { return nil }
+        return segs.first { $0.ring == ring && ang >= $0.start && ang < $0.end && !$0.filler }
+    }
+
+    func path(_ s: Seg, in size: CGSize) -> Path {
+        let R = min(size.width, size.height) / 2
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        let (ri, ro) = s.ring == 0 ? Self.ring0 : Self.ring1
+        let gap = min(0.6, (s.end - s.start) / 4)
+        let a0 = Angle.degrees(s.start + gap - 90), a1 = Angle.degrees(max(s.start + gap, s.end - gap) - 90)
+        var p = Path()
+        p.addArc(center: c, radius: R * ro, startAngle: a0, endAngle: a1, clockwise: false)
+        p.addArc(center: c, radius: R * ri, startAngle: a1, endAngle: a0, clockwise: true)
+        p.closeSubpath()
+        return p
     }
 
     var body: some View {
-        let s = slices
+        let segs = segments
+        let focusId = hover ?? pinned ?? last
+        let focus = segs.first { $0.id == focusId }
+        let action = segs.first { $0.id == (pinned ?? last) }
         HStack(alignment: .center, spacing: 28) {
-            ZStack {
-                Chart(s) { x in
-                    SectorMark(angle: .value("Rozmiar", x.size), innerRadius: .ratio(0.58), angularInset: 1.2)
-                        .cornerRadius(5)
-                        .foregroundStyle(x.color)
-                        .opacity(selected == nil || selected?.id == x.id ? 1 : 0.35)
+            GeometryReader { geo in
+                ZStack {
+                    Canvas { ctx, size in
+                        for s in segs {
+                            let lit = focus == nil || s.id == focus?.id || s.parent == focus?.id || focus?.parent == s.id
+                            ctx.opacity = lit ? 1 : 0.3
+                            ctx.fill(path(s, in: size), with: .color(s.color))
+                            if s.id == pinned {
+                                ctx.opacity = 1
+                                ctx.stroke(path(s, in: size), with: .color(.primary), lineWidth: 2)
+                            }
+                        }
+                    }
+                    centerLabel(focus).frame(width: min(geo.size.width, geo.size.height) * 0.62)
                 }
-                .chartAngleSelection(value: $angle)
-                .onChange(of: angle) { _, v in if v != nil { picked = nil } }
-                VStack(spacing: 4) {
-                    if let sel = selected {
-                        Text(sel.name).font(.headline).lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: 170)
-                        Text(Fmt.bytes(sel.size)).font(.title2.bold()).monospacedDigit()
-                        Text(vm.total > 0 ? String(format: "%.0f%%", Double(sel.size) / Double(vm.total) * 100) : "")
-                            .font(.caption).foregroundStyle(.secondary)
-                    } else {
-                        Text(vm.current.lastPathComponent).font(.headline).lineLimit(1).frame(maxWidth: 170)
-                        Text(Fmt.bytes(vm.total)).font(.title2.bold()).monospacedDigit()
-                        if vm.computing { ProgressView().controlSize(.small) }
+                .contentShape(Rectangle())
+                .onContinuousHover { phase in
+                    switch phase {
+                    case .active(let p):
+                        hover = hit(p, in: geo.size, segs)?.id
+                        if let h = hover { last = h }
+                    case .ended: hover = nil      // przypięty wybór zostaje
                     }
                 }
+                .onTapGesture(count: 2, coordinateSpace: .local) { p in
+                    if let s = hit(p, in: geo.size, segs), s.isDir, let u = s.url { pinned = nil; hover = nil; vm.open(u) }
+                }
+                .onTapGesture(count: 1, coordinateSpace: .local) { p in
+                    pinned = hit(p, in: geo.size, segs)?.id
+                    last = pinned
+                }
             }
-            .frame(minWidth: 300, maxWidth: 460, minHeight: 300, maxHeight: 460)
+            .frame(minWidth: 320, maxWidth: 520, minHeight: 320, maxHeight: 520)
             .aspectRatio(1, contentMode: .fit)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(s) { x in
+                    VStack(alignment: .leading, spacing: 3) {
+                        ForEach(segs.filter { $0.ring == 0 }) { x in
                             HStack(spacing: 8) {
                                 Circle().fill(x.color).frame(width: 10, height: 10)
                                 Text(x.name).lineLimit(1).truncationMode(.middle)
@@ -248,30 +385,65 @@ struct SpaceDonut: View {
                                 Text(Fmt.bytes(x.size)).monospacedDigit().foregroundStyle(.secondary)
                             }
                             .padding(.vertical, 3).padding(.horizontal, 8)
-                            .background(selected?.id == x.id ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 6))
+                            .background(action?.id == x.id || action?.parent == x.id ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 6))
                             .contentShape(Rectangle())
-                            .onTapGesture { picked = x.entry?.url; angle = nil }
-                            .onTapGesture(count: 2) { if let e = x.entry, e.isDir, !NSWorkspace.shared.isFilePackage(atPath: e.url.path) { vm.open(e.url) } }
+                            .onTapGesture(count: 2) { if x.isDir, let u = x.url { pinned = nil; vm.open(u) } }
+                            .onTapGesture { pinned = x.id; last = x.id }
                         }
                     }
                 }
-                if let e = selected?.entry {
-                    HStack {
-                        if e.isDir && !NSWorkspace.shared.isFilePackage(atPath: e.url.path) {
-                            Button { picked = nil; angle = nil; vm.open(e.url) } label: { Label("Otwórz tutaj", systemImage: "arrow.down.right.circle") }
-                                .buttonStyle(.glassProminent)
-                        }
-                        Button("Pokaż w Finderze") { FS.reveal([e.url]) }
-                        Button("Przenieś do Kosza…") { toTrash = e }.disabled(FS.isProtected(e.url))
-                    }
-                    .controlSize(.small)
-                }
+                actionBar(action)
             }
             .frame(maxWidth: 360)
         }
         .padding(.horizontal, 24).padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay { if vm.entries.isEmpty && !vm.computing { Text("Pusty folder lub brak dostępu.").foregroundStyle(.secondary) } }
-        .onChange(of: vm.current) { _, _ in picked = nil; angle = nil }
+        .onChange(of: vm.current) { _, _ in pinned = nil; hover = nil; last = nil }
+    }
+
+    @ViewBuilder
+    func centerLabel(_ f: Seg?) -> some View {
+        VStack(spacing: 4) {
+            if let f {
+                Text(f.name).font(.headline).lineLimit(2).multilineTextAlignment(.center)
+                Text(Fmt.bytes(f.size)).font(.title2.bold()).monospacedDigit()
+                Text(vm.total > 0 ? String(format: "%.1f%%", Double(f.size) / Double(vm.total) * 100) : "")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                Text(vm.current.lastPathComponent.isEmpty ? "/" : vm.current.lastPathComponent).font(.headline).lineLimit(1)
+                Text(Fmt.bytes(vm.total)).font(.title2.bold()).monospacedDigit()
+                if vm.computing { ProgressView().controlSize(.small) }
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    func actionBar(_ a: Seg?) -> some View {
+        if let a, let u = a.url {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Image(nsImage: Icons.of(u.path)).resizable().frame(width: 18, height: 18)
+                    Text(a.name).font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Text(Fmt.bytes(a.size)).monospacedDigit().foregroundStyle(.secondary)
+                }
+                HStack {
+                    if a.isDir {
+                        Button { pinned = nil; hover = nil; vm.open(u) } label: { Label("Otwórz tutaj", systemImage: "arrow.down.right.circle") }
+                            .buttonStyle(.glassProminent)
+                    }
+                    Button("Pokaż w Finderze") { FS.reveal([u]) }
+                    Button("Przenieś do Kosza…") { toTrash = SpaceEntry(url: u, isDir: a.isDir, size: a.size) }.disabled(FS.isProtected(u))
+                }
+                .controlSize(.small)
+            }
+            .padding(10)
+            .glassEffect(.regular, in: .rect(cornerRadius: 12))
+        } else {
+            Text("Najedź na wykres, kliknij, aby wybrać, dwuklik – wejdź do folderu.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 }
