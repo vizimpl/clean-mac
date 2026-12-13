@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Charts
 
 struct SpaceEntry: Identifiable {
     var id: URL { url }
@@ -86,6 +87,7 @@ struct SpaceMapView: View {
     @EnvironmentObject var vm: SpaceVM
     @Local private var toTrash: SpaceEntry?
     @Local private var error: String?
+    @AppStorage("spaceChart") private var asChart = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -102,11 +104,19 @@ struct SpaceMapView: View {
                 breadcrumbs
                 Spacer()
                 if vm.computing { ProgressView().controlSize(.small) }
+                Picker("", selection: $asChart) {
+                    Image(systemName: "chart.pie").tag(true).help(String(localized: "Wykres"))
+                    Image(systemName: "list.bullet").tag(false).help(String(localized: "Lista"))
+                }
+                .pickerStyle(.segmented).frame(width: 90)
                 Button { vm.rescan() } label: { Image(systemName: "arrow.clockwise") }.help("Przelicz ponownie")
                 Text(Fmt.bytes(vm.total)).font(.headline).monospacedDigit()
             }
             .padding(.horizontal, 20).padding(.bottom, 8)
 
+            if asChart {
+                SpaceDonut(vm: vm, toTrash: $toTrash)
+            } else {
             List(vm.entries) { e in
                 HStack(spacing: 10) {
                     Image(nsImage: Icons.of(e.url.path)).resizable().frame(width: 22, height: 22)
@@ -135,6 +145,7 @@ struct SpaceMapView: View {
                 }
             }
             .overlay { if vm.entries.isEmpty && !vm.computing { Text("Pusty folder lub brak dostępu.").foregroundStyle(.secondary) } }
+            }
         }
         .onAppear { if vm.entries.isEmpty { vm.load() } }
         .alert("Przenieść „\(toTrash?.name ?? "")” do Kosza?", isPresented: Binding(get: { toTrash != nil }, set: { if !$0 { toTrash = nil } })) {
@@ -163,5 +174,104 @@ struct SpaceMapView: View {
                 }
             }
         }
+    }
+}
+
+
+/// Wykres kołowy (pierścień) zawartości folderu – jak w DaisyDisk; klik w wycinek lub legendę wybiera folder.
+struct SpaceDonut: View {
+    @ObservedObject var vm: SpaceVM
+    @Binding var toTrash: SpaceEntry?
+    @Local private var angle: Int64?
+    @Local private var picked: URL?
+
+    static let palette: [Color] = [.blue, .teal, .mint, .green, .yellow, .orange, .red, .pink, .purple, .indigo, .cyan, .brown]
+
+    struct Slice: Identifiable { let id: String; let name: String; let size: Int64; let entry: SpaceEntry?; let color: Color }
+
+    var slices: [Slice] {
+        let sized = vm.entries.filter { ($0.size ?? 0) > 0 }
+        let top = sized.prefix(11)
+        var out = top.enumerated().map { i, e in
+            Slice(id: e.url.path, name: e.name, size: e.size ?? 0, entry: e, color: Self.palette[i % Self.palette.count])
+        }
+        let rest = sized.dropFirst(11).reduce(0) { $0 + ($1.size ?? 0) }
+        if rest > 0 { out.append(Slice(id: "_inne", name: String(localized: "Pozostałe (\(sized.count - 11))"), size: rest, entry: nil, color: .gray)) }
+        return out
+    }
+
+    var selected: Slice? {
+        let s = slices
+        if let p = picked { return s.first { $0.entry?.url == p } }
+        guard let a = angle else { return nil }
+        var acc: Int64 = 0
+        for x in s { acc += x.size; if a <= acc { return x } }
+        return nil
+    }
+
+    var body: some View {
+        let s = slices
+        HStack(alignment: .center, spacing: 28) {
+            ZStack {
+                Chart(s) { x in
+                    SectorMark(angle: .value("Rozmiar", x.size), innerRadius: .ratio(0.58), angularInset: 1.2)
+                        .cornerRadius(5)
+                        .foregroundStyle(x.color)
+                        .opacity(selected == nil || selected?.id == x.id ? 1 : 0.35)
+                }
+                .chartAngleSelection(value: $angle)
+                .onChange(of: angle) { _, v in if v != nil { picked = nil } }
+                VStack(spacing: 4) {
+                    if let sel = selected {
+                        Text(sel.name).font(.headline).lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: 170)
+                        Text(Fmt.bytes(sel.size)).font(.title2.bold()).monospacedDigit()
+                        Text(vm.total > 0 ? String(format: "%.0f%%", Double(sel.size) / Double(vm.total) * 100) : "")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        Text(vm.current.lastPathComponent).font(.headline).lineLimit(1).frame(maxWidth: 170)
+                        Text(Fmt.bytes(vm.total)).font(.title2.bold()).monospacedDigit()
+                        if vm.computing { ProgressView().controlSize(.small) }
+                    }
+                }
+            }
+            .frame(minWidth: 300, maxWidth: 460, minHeight: 300, maxHeight: 460)
+            .aspectRatio(1, contentMode: .fit)
+
+            VStack(alignment: .leading, spacing: 6) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(s) { x in
+                            HStack(spacing: 8) {
+                                Circle().fill(x.color).frame(width: 10, height: 10)
+                                Text(x.name).lineLimit(1).truncationMode(.middle)
+                                Spacer()
+                                Text(Fmt.bytes(x.size)).monospacedDigit().foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 3).padding(.horizontal, 8)
+                            .background(selected?.id == x.id ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 6))
+                            .contentShape(Rectangle())
+                            .onTapGesture { picked = x.entry?.url; angle = nil }
+                            .onTapGesture(count: 2) { if let e = x.entry, e.isDir, !NSWorkspace.shared.isFilePackage(atPath: e.url.path) { vm.open(e.url) } }
+                        }
+                    }
+                }
+                if let e = selected?.entry {
+                    HStack {
+                        if e.isDir && !NSWorkspace.shared.isFilePackage(atPath: e.url.path) {
+                            Button { picked = nil; angle = nil; vm.open(e.url) } label: { Label("Otwórz tutaj", systemImage: "arrow.down.right.circle") }
+                                .buttonStyle(.glassProminent)
+                        }
+                        Button("Pokaż w Finderze") { FS.reveal([e.url]) }
+                        Button("Przenieś do Kosza…") { toTrash = e }.disabled(FS.isProtected(e.url))
+                    }
+                    .controlSize(.small)
+                }
+            }
+            .frame(maxWidth: 360)
+        }
+        .padding(.horizontal, 24).padding(.bottom, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay { if vm.entries.isEmpty && !vm.computing { Text("Pusty folder lub brak dostępu.").foregroundStyle(.secondary) } }
+        .onChange(of: vm.current) { _, _ in picked = nil; angle = nil }
     }
 }

@@ -1,0 +1,51 @@
+# klucz (pl)	en	de	ru	fr	zh-Hans
+Pobrane	Downloads	Downloads	Загрузки	Téléchargements	下载
+Dostępna nowa wersja: %@ %@	New version available: %@ %@	Neue Version verfügbar: %@ %@	Доступна новая версия: %@ %@	Nouvelle version disponible : %@ %@	有新版本可用：%@ %@
+Masz wersję %@. Pobierz nową z GitHuba i zastąp nią aplikację w folderze Aplikacje.	You have version %@. Download the new one from GitHub and replace the app in the Applications folder.	Du hast Version %@. Lade die neue von GitHub und ersetze damit die App im Ordner „Programme“.	У вас версия %@. Загрузите новую с GitHub и замените ею приложение в папке «Программы».	Vous avez la version %@. Téléchargez la nouvelle sur GitHub et remplacez l’app dans le dossier Applications.	你的版本为 %@。请从 GitHub 下载新版本并替换“应用程序”文件夹中的应用。
+Asystent i aktualizacje	Assistant & Updates	Assistent & Updates	Помощник и обновления	Assistant et mises à jour	助手和更新
+Asystent: powiadomienia o dużym Koszu, aplikacjach zużywających dużo pamięci, nieużywanych aplikacjach i adware	Assistant: notifications about a large Trash, apps using a lot of memory, unused apps and adware	Assistent: Hinweise zu großem Papierkorb, speicherhungrigen Apps, ungenutzten Apps und Adware	Помощник: уведомления о большой Корзине, приложениях с большим потреблением памяти, неиспользуемых приложениях и рекламном ПО	Assistant : notifications sur une Corbeille volumineuse, les apps gourmandes en mémoire, les apps inutilisées et les adwares	助手：在废纸篓过大、应用占用大量内存、应用长期未使用以及发现广告软件时通知
+Sprawdzaj codziennie, czy jest nowa wersja %@ (GitHub)	Check daily for a new version of %@ (GitHub)	Täglich nach einer neuen Version von %@ suchen (GitHub)	Ежедневно проверять новую версию %@ (GitHub)	Rechercher chaque jour une nouvelle version de %@ (GitHub)	每天检查 %@ 的新版本（GitHub）
+Sprawdź teraz	Check Now	Jetzt prüfen	Проверить сейчас	Vérifier maintenant	立即检查
+Dostępna wersja %@	Version %@ available	Version %@ verfügbar	Доступна версия %@	Version %@ disponible	%@ 版可用
+Masz najnowszą wersję · sprawdzono %@	You have the latest version · checked %@	Du hast die neueste Version · geprüft %@	У вас последняя версия · проверено %@	Vous avez la dernière version · vérifié le %@	已是最新版本 · 检查于 %@
+Nowa wersja %@ – pobierz…	New version %@ – download…	Neue Version %@ – laden…	Новая версия %@ — загрузить…	Nouvelle version %@ – télécharger…	新版本 %@——下载…
+%@ zużywa %@ pamięci	%@ is using %@ of memory	%@ belegt %@ Arbeitsspeicher	%@ использует %@ памяти	%@ utilise %@ de mémoire	%@ 占用了 %@ 内存
+Jeśli Mac zwalnia, zamknij lub uruchom ponownie tę aplikację.	If your Mac slows down, quit or restart this app.	Wenn dein Mac langsamer wird, beende oder starte diese App neu.	Если Mac замедляется, закройте или перезапустите это приложение.	Si votre Mac ralentit, quittez ou relancez cette app.	如果 Mac 变慢，请退出或重新打开此应用。
+Kosz zajmuje %@	Trash is using %@	Der Papierkorb belegt %@	Корзина занимает %@	La Corbeille occupe %@	废纸篓占用 %@
+Opróżnij Kosz, by odzyskać to miejsce.	Empty the Trash to reclaim this space.	Leere den Papierkorb, um diesen Speicher freizugeben.	Очистите Корзину, чтобы освободить это место.	Videz la Corbeille pour récupérer cet espace.	清倒废纸篓以回收此空间。
+Nieużywane aplikacje: %lld (%@)	Unused apps: %lld (%@)	Ungenutzte Apps: %lld (%@)	Неиспользуемые приложения: %lld (%@)	Apps inutilisées : %lld (%@)	未使用的应用：%lld（%@）
+Nie otwierano ich od pół roku. Sprawdź je w Deinstalatorze.	Not opened in six months. Review them in the Uninstaller.	Seit einem halben Jahr nicht geöffnet. Prüfe sie in der Deinstallation.	Не открывались полгода. Проверьте их в Деинсталляторе.	Pas ouvertes depuis six mois. Vérifiez-les dans Désinstallation.	已半年未打开。请在卸载器中查看。
+Ochrona: podejrzane elementy (%lld)	Protection: suspicious items (%lld)	Schutz: verdächtige Objekte (%lld)	Защита: подозрительные элементы (%lld)	Protection : éléments suspects (%lld)	防护：可疑项目（%lld）
+Instalatory	Installers	Installer	Установщики	Installeurs	安装器
+Archiwa	Archives	Archive	Архивы	Archives	归档
+Wideo	Video	Video	Видео	Vidéo	视频
+Audio	Audio	Audio	Аудио	Audio	音频
+Foldery	Folders	Ordner	Папки	Dossiers	文件夹
+Inne	Other	Sonstige	Другое	Autres	其他
+Folder Pobrane pogrupowany wg typu i wieku – usuń stare instalatory, archiwa i pliki, których już nie potrzebujesz.	Your Downloads folder grouped by type and age – remove old installers, archives and files you no longer need.	Der Downloads-Ordner nach Typ und Alter gruppiert – entferne alte Installer, Archive und Dateien, die du nicht mehr brauchst.	Папка «Загрузки», сгруппированная по типу и возрасту, — удалите старые установщики, архивы и ненужные файлы.	Le dossier Téléchargements groupé par type et ancienneté – supprimez les anciens installeurs, archives et fichiers inutiles.	按类型和时间分组的“下载”文件夹——删除不再需要的旧安装器、归档和文件。
+Kliknij „Skanuj”. Pliki trafią do Kosza dopiero po Twoim wyborze.	Click “Scan”. Files go to the Trash only after you choose them.	Klicke auf „Scannen“. Dateien kommen erst nach deiner Auswahl in den Papierkorb.	Нажмите «Сканировать». Файлы попадут в Корзину только после вашего выбора.	Cliquez sur « Analyser ». Les fichiers n’iront à la Corbeille qu’après votre choix.	点按“扫描”。只有在你选择后文件才会移到废纸篓。
+Wszystko	All	Alle	Все	Tout	全部
+Starsze niż	Older than	Älter als	Старше	Plus anciens que	早于
+30 dni	30 days	30 Tage	30 дней	30 jours	30 天
+90 dni	90 days	90 Tage	90 дней	90 jours	90 天
+180 dni	180 days	180 Tage	180 дней	180 jours	180 天
+Typ	Type	Typ	Тип	Type	类型
+Dodano	Added	Hinzugefügt	Добавлено	Ajouté	添加日期
+Zaznacz widoczne	Select Visible	Sichtbare auswählen	Отметить видимые	Cocher les visibles	选择可见项
+%lld · %@	%lld · %@	%lld · %@	%lld · %@	%lld · %@	%lld · %@
+Wykres	Chart	Diagramm	Диаграмма	Graphique	图表
+Lista	List	Liste	Список	Liste	列表
+Pozostałe (%lld)	Others (%lld)	Übrige (%lld)	Остальные (%lld)	Autres (%lld)	其他（%lld）
+Homebrew: %@	Homebrew: %@	Homebrew: %@	Homebrew: %@	Homebrew : %@	Homebrew：%@
+Aktualizowanie pakietów Homebrew… (może potrwać kilka minut)	Updating Homebrew packages… (this may take a few minutes)	Homebrew-Pakete werden aktualisiert… (kann einige Minuten dauern)	Обновление пакетов Homebrew… (может занять несколько минут)	Mise à jour des paquets Homebrew… (peut prendre quelques minutes)	正在更新 Homebrew 软件包…（可能需要几分钟）
+Homebrew: zaktualizowano.	Homebrew: updated.	Homebrew: aktualisiert.	Homebrew: обновлено.	Homebrew : mis à jour.	Homebrew：已更新。
+Homebrew zakończył z błędem (%d). Część pakietów (np. wymagających hasła) zaktualizuj w Terminalu: brew upgrade	Homebrew finished with an error (%d). Update some packages (e.g. those needing a password) in Terminal: brew upgrade	Homebrew wurde mit Fehler beendet (%d). Manche Pakete (z. B. mit Passwortabfrage) im Terminal aktualisieren: brew upgrade	Homebrew завершился с ошибкой (%d). Часть пакетов (например, требующих пароль) обновите в Терминале: brew upgrade	Homebrew s’est terminé avec une erreur (%d). Mettez à jour certains paquets (ceux demandant un mot de passe) dans le Terminal : brew upgrade	Homebrew 出错结束（%d）。部分软件包（如需要密码的）请在终端中更新：brew upgrade
+Homebrew: usunięto stare wersje i pobrane pliki (%@).	Homebrew: removed old versions and downloads (%@).	Homebrew: alte Versionen und Downloads entfernt (%@).	Homebrew: удалены старые версии и загрузки (%@).	Homebrew : anciennes versions et téléchargements supprimés (%@).	Homebrew：已删除旧版本和下载文件（%@）。
+brew cleanup zakończył z błędem (%d).	brew cleanup finished with an error (%d).	brew cleanup wurde mit Fehler beendet (%d).	brew cleanup завершился с ошибкой (%d).	brew cleanup s’est terminé avec une erreur (%d).	brew cleanup 出错结束（%d）。
+Wszystkie pakiety Homebrew są aktualne.	All Homebrew packages are up to date.	Alle Homebrew-Pakete sind aktuell.	Все пакеты Homebrew актуальны.	Tous les paquets Homebrew sont à jour.	所有 Homebrew 软件包均已是最新。
+Sprawdzanie Homebrew…	Checking Homebrew…	Homebrew wird geprüft…	Проверка Homebrew…	Vérification de Homebrew…	正在检查 Homebrew…
+Stare wersje i pobrane pakiety: %@	Old versions and downloaded packages: %@	Alte Versionen und geladene Pakete: %@	Старые версии и загруженные пакеты: %@	Anciennes versions et paquets téléchargés : %@	旧版本和已下载软件包：%@
+Wyczyść (brew cleanup)	Clean Up (brew cleanup)	Bereinigen (brew cleanup)	Очистить (brew cleanup)	Nettoyer (brew cleanup)	清理（brew cleanup）
+Aktualizuj	Update	Aktualisieren	Обновить	Mettre à jour	更新
+Homebrew (%lld)	Homebrew (%lld)	Homebrew (%lld)	Homebrew (%lld)	Homebrew (%lld)	Homebrew（%lld）
+Aktualizuj wszystko	Update All	Alle aktualisieren	Обновить все	Tout mettre à jour	全部更新

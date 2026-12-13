@@ -10,6 +10,7 @@ struct AppInfo: Identifiable, Hashable {
     var size: Int64?
     var lastUsed: Date? = nil
     var appStore = false
+    var caskToken: String? = nil
     var isApple: Bool { bundleId.hasPrefix("com.apple.") }
 }
 
@@ -159,6 +160,8 @@ final class UninstallerVM: ObservableObject {
                 }
             }
             list.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            let casks = Homebrew.brew != nil ? Homebrew.caskApps() : [:]
+            for i in list.indices { list[i].caskToken = casks[list[i].url.lastPathComponent] }
             let snapshot = list
             await MainActor.run { self.apps = snapshot; self.loading = false }
             // rozmiary liczymy w tle, równolegle (4 naraz), aktualizując listę paczkami
@@ -246,6 +249,8 @@ final class UninstallerVM: ObservableObject {
             }
             var adminOK = true
             if !failed.isEmpty { adminOK = Shell.adminRemove(failed) }
+            // aplikacja z Homebrew – usuń też wpis casku (sama aplikacja jest już w Koszu)
+            if let t = app.caskToken, await MainActor.run(body: { self.includeApp }), !FS.exists(app.url) { _ = Homebrew.forgetCask(t) }
             let fails = failed.count
             let count = targets.count
             let ok = adminOK
@@ -355,7 +360,8 @@ struct UninstallerView: View {
                     Image(nsImage: Icons.of(app.url.path)).resizable().frame(width: 64, height: 64)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(app.name).font(.title2.bold())
-                        Text([app.version.isEmpty ? nil : String(localized: "Wersja \(app.version)"), app.bundleId].compactMap { $0 }.joined(separator: " · "))
+                        Text([app.version.isEmpty ? nil : String(localized: "Wersja \(app.version)"), app.bundleId,
+                              app.caskToken.map { String(localized: "Homebrew: \($0)") }].compactMap { $0 }.joined(separator: " · "))
                             .foregroundStyle(.secondary).textSelection(.enabled)
                         Text(app.url.path).font(.caption).foregroundStyle(.secondary)
                         if let d = app.lastUsed { Text("Ostatnio używana: \(Fmt.date(d))").font(.caption).foregroundStyle(.secondary) }

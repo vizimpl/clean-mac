@@ -2,6 +2,14 @@
 
 © VIZIM · www.vizim.pl
 
+## 1.9 (2026-12-13)
+- Sprawdzanie nowych wersji Czystego Dysku (GitHub Releases, raz na dobę): baner w Przeglądzie, pozycja w pasku menu, „Sprawdź teraz” w Ustawieniach. Pobieranie przez stronę wydania na github.com.
+- Homebrew: nieaktualne pakiety w „Aktualizacjach” (pojedynczo lub wszystkie), `brew cleanup` z podglądem zwalnianego miejsca, aplikacje z cask oznaczone w Deinstalatorze i wypisywane z Homebrew po odinstalowaniu.
+- Asystent (powiadomienia systemowe, z kliknięciem przenoszącym do zakładki): Kosz > 5 GB, aplikacja zużywająca ≥ 20% pamięci (min. 4 GB) przez 5 minut, aplikacje nieotwierane od pół roku, cotygodniowy skan adware w tle. Wyłączany w Ustawieniach.
+- Mapa miejsca: wykres kołowy (pierścień) z legendą, wybieraniem i wchodzeniem do folderów; przełącznik wykres/lista.
+- Nowa zakładka „Pobrane”: pliki pogrupowane wg typu (instalatory, archiwa, obrazy, wideo, audio, dokumenty, foldery) i wieku, tylko do Kosza.
+- `--engine-test`: 4 nowe testy; `--selftest`: GitHub, Homebrew, asystent.
+
 ## 1.8 (2026-12-13)
 - Wykrywanie aplikacji wyrzuconej do Kosza (jak „Smart Delete” w App Cleaner i Lemon): okno z listą resztek do usunięcia; dane aplikacji domyślnie odznaczone; pomija aktualizacje (stara wersja w Koszu, nowa zainstalowana) i aplikacje usuwane Deinstalatorem; „Nie pytaj o tę aplikację”; wyłączane w Ustawieniach.
 - Nowa zakładka „Ochrona”: stan SIP, Gatekeepera, FileVault, zapory, aktualizacji zabezpieczeń i XProtect; skaner śladów adware według wzorców – znane nazwy, agenty uruchamiane z ukrytych/tymczasowych folderów, skrypty pobierające kod, niepodpisane agenty (bez usług Homebrew), ukryte programy w Application Support, profile konfiguracji, rozszerzenia przeglądarek Chromium zmieniające wyszukiwarkę; lista wszystkich rozszerzeń.

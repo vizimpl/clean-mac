@@ -66,6 +66,16 @@ struct Main {
         let tcc = TCC.load()
         print("uprawnienia TCC: \(tcc.map { "\($0.count) wpisów" } ?? "brak dostępu (FDA)")")
         if let w = WiFi.interface { print("Wi-Fi \(w): \(WiFi.preferred(w).count) zapamiętanych sieci") }
+        let relSem = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var rel: AppRelease?
+        Task.detached { rel = await SelfUpdate.fetchLatest(); relSem.signal() }
+        _ = relSem.wait(timeout: .now() + 20)
+        print("GitHub: najnowsze wydanie \(rel?.version ?? "brak odpowiedzi") · zainstalowana \(SelfUpdate.current) · nowsza: \(rel.map { SelfUpdate.isNewer($0.version, than: SelfUpdate.current) } ?? false)")
+        if Homebrew.brew != nil {
+            print("Homebrew: nieaktualne \(Homebrew.outdated().count) · brew cleanup zwolni \(Fmt.bytes(Homebrew.cleanupEstimate())) · aplikacje z cask: \(Homebrew.caskApps().count)")
+        }
+        let ua = Assistant.unusedLargeApps()
+        print("asystent: aplikacje nieużywane 180 dni i > 500 MB: \(ua.0) (\(Fmt.bytes(ua.1))) · Kosz: \(Fmt.bytes(FS.size(of: FS.h(".Trash"))))")
         let dg = DefaultApps.groups()
         print("domyślne aplikacje: \(dg.map { $0.1.count }.reduce(0, +)) typów · " + dg.flatMap(\.1).prefix(4).map { "\($0.label) → \($0.current.map(DefaultAppsVM.name) ?? "–")" }.joined(separator: ", "))
         let sr = Sensors.read()
@@ -127,6 +137,8 @@ struct Main {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) { Notifier.shared.install() }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         !Prefs.bool("showMenuBar", true)
     }
@@ -186,6 +198,7 @@ final class Extras: ObservableObject {
     let updates = UpdatesVM()
     let extensions = ExtensionsVM()
     let hidden = HiddenFilesVM()
+    let downloads = DownloadsVM()
     let protection = ProtectionVM()
     let permissions = PermissionsVM()
     let defaultApps = DefaultAppsVM()
@@ -213,6 +226,9 @@ final class DiskMonitor: ObservableObject {
     @Published var netDown: Double = 0   // B/s
     @Published var netUp: Double = 0
     @Published var sensors = SensorReading()
+    @Published var appUpdate: AppRelease?
+    @Published var updateChecking = false
+    @Published var updateChecked: Date? = UserDefaults.standard.object(forKey: SelfUpdate.lastKey) as? Date
     private var sensorTick = 0
     private var lastNet: (rx: UInt64, tx: UInt64, at: Date)?
     let memTotal = ProcessInfo.processInfo.physicalMemory
@@ -222,9 +238,18 @@ final class DiskMonitor: ObservableObject {
 
     init() {
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh(); TrashWatcher.shared.start() }
+            Task { @MainActor in
+                guard let self else { return }
+                self.refresh(); TrashWatcher.shared.start()
+                Assistant.shared.tick(memTotal: self.memTotal)
+                self.checkSelfUpdate()
+            }
         }
         TrashWatcher.shared.start()
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            self.checkSelfUpdate()
+        }
         fastTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.sampleSystem() }
         }
@@ -297,6 +322,23 @@ final class DiskMonitor: ObservableObject {
 
     func refresh() { info = Disk.info() }
 
+    /// Nowa wersja Czystego Dysku na GitHubie – raz na dobę (lub na żądanie).
+    func checkSelfUpdate(force: Bool = false) {
+        guard force || (UserDefaults.standard.object(forKey: SelfUpdate.enabledKey) as? Bool ?? true) else { return }
+        let last = UserDefaults.standard.object(forKey: SelfUpdate.lastKey) as? Date ?? .distantPast
+        guard force || Date().timeIntervalSince(last) > 86_400, !updateChecking else { return }
+        updateChecking = true
+        Task {
+            let r = await SelfUpdate.fetchLatest()
+            self.updateChecking = false
+            guard let r else { return }
+            let now = Date()
+            UserDefaults.standard.set(now, forKey: SelfUpdate.lastKey)
+            self.updateChecked = now
+            self.appUpdate = SelfUpdate.isNewer(r.version, than: SelfUpdate.current) ? r : nil
+        }
+    }
+
     func quickClean() {
         busy = true
         Task.detached(priority: .utility) {
@@ -314,7 +356,7 @@ final class DiskMonitor: ObservableObject {
 // MARK: - Nawigacja
 
 enum Pane: String, CaseIterable, Identifiable {
-    case overview, cleanup, privacy, resolve, large, duplicates, photos, space, hidden, uninstall, updates, startup, extensions, maintenance, protection, permissions, defaultApps, settings
+    case overview, cleanup, privacy, resolve, downloads, large, duplicates, photos, space, hidden, uninstall, updates, startup, extensions, maintenance, protection, permissions, defaultApps, settings
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -332,6 +374,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .duplicates: String(localized: "Duplikaty")
         case .space: String(localized: "Mapa miejsca")
         case .hidden: String(localized: "Ukryte pliki")
+        case .downloads: String(localized: "Pobrane")
         case .protection: String(localized: "Ochrona")
         case .permissions: String(localized: "Uprawnienia i Wi-Fi")
         case .defaultApps: String(localized: "Domyślne aplikacje")
@@ -354,6 +397,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .duplicates: "doc.on.doc"
         case .space: "chart.pie"
         case .hidden: "eye.slash"
+        case .downloads: "tray.and.arrow.down"
         case .protection: "checkmark.shield"
         case .permissions: "hand.raised.square"
         case .defaultApps: "app.badge.checkmark"
@@ -377,7 +421,7 @@ struct ContentView: View {
                     }
                 }
                 Section("Pliki") {
-                    ForEach([Pane.large, .duplicates, .photos, .space, .hidden]) { p in Label(p.title, systemImage: p.icon).tag(p) }
+                    ForEach([Pane.downloads, .large, .duplicates, .photos, .space, .hidden]) { p in Label(p.title, systemImage: p.icon).tag(p) }
                 }
                 Section("Ochrona") {
                     ForEach([Pane.protection, .permissions]) { p in Label(p.title, systemImage: p.icon).tag(p) }
@@ -417,6 +461,7 @@ struct ContentView: View {
             case .duplicates: DuplicatesView()
             case .space: SpaceMapView()
             case .hidden: HiddenFilesView(vm: extras.hidden)
+            case .downloads: DownloadsView(vm: extras.downloads)
             case .protection: ProtectionView(vm: extras.protection)
             case .permissions: PermissionsView(vm: extras.permissions)
             case .defaultApps: DefaultAppsView(vm: extras.defaultApps)
@@ -427,6 +472,9 @@ struct ContentView: View {
             .background { AppBackdrop().ignoresSafeArea() }
         }
         .onAppear { disk.refresh() }
+        .onReceive(AppNav.shared.$pane) { p in
+            if let p { pane = p; AppNav.shared.pane = nil }
+        }
     }
 }
 
@@ -456,6 +504,21 @@ struct OverviewView: View {
                     Button { runFullCheck() } label: { Label("Pełna kontrola", systemImage: "checkmark.seal") }
                         .controlSize(.large)
                         .help("Skanuje śmieci, prywatność, aktualizacje i elementy startowe naraz – niczego nie usuwa")
+                }
+
+                if let u = disk.appUpdate {
+                    HStack(spacing: 12) {
+                        Image(systemName: "arrow.down.app.fill").font(.title2).foregroundStyle(.blue)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Dostępna nowa wersja: \(kAppName) \(u.version)").font(.headline)
+                            Text("Masz wersję \(SelfUpdate.current). Pobierz nową z GitHuba i zastąp nią aplikację w folderze Aplikacje.")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Pobierz") { NSWorkspace.shared.open(u.url) }.buttonStyle(.glassProminent)
+                    }
+                    .padding(14)
+                    .glassEffect(.regular.tint(.blue.opacity(0.18)), in: .rect(cornerRadius: 16, style: .continuous))
                 }
 
                 Card {
@@ -661,6 +724,8 @@ struct SettingsView: View {
     @AppStorage("lowSpaceGB") private var lowSpaceGB = 20
     @AppStorage("showMenuBar") private var showMenuBar = true
     @AppStorage(TrashWatcher.enabledKey) private var smartDelete = true
+    @AppStorage(Assistant.enabledKey) private var assistant = true
+    @AppStorage(SelfUpdate.enabledKey) private var selfUpdate = true
     @Local private var status: String?
     @Local private var ignored = IgnoreList.paths
     @Local private var running = false
@@ -766,6 +831,21 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
+            Section("Asystent i aktualizacje") {
+                Toggle("Asystent: powiadomienia o dużym Koszu, aplikacjach zużywających dużo pamięci, nieużywanych aplikacjach i adware", isOn: $assistant)
+                Toggle("Sprawdzaj codziennie, czy jest nowa wersja \(kAppName) (GitHub)", isOn: $selfUpdate)
+                HStack {
+                    Button(disk.updateChecking ? String(localized: "Sprawdzanie…") : String(localized: "Sprawdź teraz")) { disk.checkSelfUpdate(force: true) }
+                        .disabled(disk.updateChecking)
+                    if let u = disk.appUpdate {
+                        Text("Dostępna wersja \(u.version)").foregroundStyle(.blue)
+                        Button("Pobierz") { NSWorkspace.shared.open(u.url) }
+                    } else if let d = disk.updateChecked {
+                        Text("Masz najnowszą wersję · sprawdzono \(Fmt.date(d))").foregroundStyle(.secondary)
+                    }
+                }
+            }
+
             Section("O programie") {
                 HStack(spacing: 14) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 48, height: 48)
@@ -830,6 +910,9 @@ struct MenuContent: View {
             disk.refresh()
         }
         Divider()
+        if let u = disk.appUpdate {
+            Button("Nowa wersja \(u.version) – pobierz…") { NSWorkspace.shared.open(u.url) }
+        }
         Button("O programie (\(kAuthor))") { showAbout() }
         Button("Zakończ") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }

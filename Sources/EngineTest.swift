@@ -106,6 +106,22 @@ enum EngineTest {
         check("Kosz: usunięta aplikacja nie jest uznana za zainstalowaną", !TrashWatcher.stillInstalled(fakeId))
         check("Kosz: aktualizowana aplikacja (np. Finder) uznana za zainstalowaną", TrashWatcher.stillInstalled("com.apple.finder"))
 
+        // wersja 1.9: aktualizacje, Homebrew, Pobrane
+        check("wersje: 1.10 > 1.9 > 1.8.1 > 1.8, 1.8 = 1.8.0", SelfUpdate.isNewer("1.10", than: "1.9") && SelfUpdate.isNewer("1.9", than: "1.8.1")
+              && SelfUpdate.isNewer("1.8.1", than: "1.8") && !SelfUpdate.isNewer("1.8", than: "1.8.0") && !SelfUpdate.isNewer("1.7", than: "1.8"))
+        check("Homebrew: odczyt „would free approximately”", Homebrew.parseFree("==> This operation would free approximately 614.5MB of disk space.") == 614_500_000
+              && Homebrew.parseFree("free approximately 1.2GB") == 1_200_000_000 && Homebrew.parseFree("nic") == 0)
+        let dl = root.appendingPathComponent("pobrane")
+        _ = file("pobrane/Instalator.dmg", 9000); _ = file("pobrane/zdjecie.HEIC", 3000); _ = file("pobrane/umowa.pdf", 2000)
+        _ = file("pobrane/projekt/plik.txt", 1000); _ = file("pobrane/archiwum.zip", 500); _ = file("pobrane/.ukryty", 10)
+        let dvm = DownloadsVM(); dvm.folder = dl
+        dvm.scan(); wait { dvm.scanned && !dvm.scanning }
+        let kinds = Dictionary(uniqueKeysWithValues: dvm.items.map { ($0.name, $0.kind) })
+        check("Pobrane: typy (instalator, obraz, dokument, folder, archiwum), bez ukrytych",
+              kinds == ["Instalator.dmg": .installers, "zdjecie.HEIC": .images, "umowa.pdf": .documents, "projekt": .folders, "archiwum.zip": .archives])
+        dvm.kind = .installers
+        check("Pobrane: filtr typu i sortowanie wg rozmiaru", dvm.shown.map(\.name) == ["Instalator.dmg"] && dvm.items.first?.name == "Instalator.dmg")
+
         // ochrona
         check("ścieżki systemowe chronione (/System, /etc/hosts, /Volumes/X)",
               FS.isProtected(URL(fileURLWithPath: "/System/Library")) && FS.isProtected(URL(fileURLWithPath: "/etc/hosts"))

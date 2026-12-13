@@ -95,6 +95,56 @@ enum Updates {
 
 @MainActor
 final class UpdatesVM: ObservableObject {
+    @Published var brewAvailable = Homebrew.brew != nil
+    @Published var brewOutdated: [BrewPackage] = []
+    @Published var brewCleanup: Int64 = 0
+    @Published var brewBusy = false
+    @Published var brewMessage: String?
+    @Published var brewChecked = false
+
+    func checkBrew() {
+        guard brewAvailable, !brewBusy else { return }
+        brewBusy = true
+        Task.detached(priority: .userInitiated) {
+            let o = Homebrew.outdated()
+            let c = Homebrew.cleanupEstimate()
+            await MainActor.run { self.brewOutdated = o; self.brewCleanup = c; self.brewBusy = false; self.brewChecked = true }
+        }
+    }
+
+    /// brew upgrade (wszystko albo jeden pakiet) – może potrwać kilka minut.
+    func brewUpgrade(_ p: BrewPackage? = nil) {
+        brewBusy = true
+        brewMessage = String(localized: "Aktualizowanie pakietów Homebrew… (może potrwać kilka minut)")
+        Task.detached(priority: .userInitiated) {
+            var args = ["upgrade"]
+            if let p { args += p.cask ? ["--cask", p.name] : [p.name] }
+            let r = Homebrew.run(args, timeout: 3600)
+            await MainActor.run {
+                self.brewMessage = r.status == 0 ? String(localized: "Homebrew: zaktualizowano.")
+                    : String(localized: "Homebrew zakończył z błędem (\(r.status)). Część pakietów (np. wymagających hasła) zaktualizuj w Terminalu: brew upgrade")
+                self.brewBusy = false
+                self.checkBrew()
+            }
+        }
+    }
+
+    func brewCleanupRun() {
+        brewBusy = true
+        brewMessage = nil
+        let est = brewCleanup
+        Task.detached(priority: .userInitiated) {
+            let r = Homebrew.run(["cleanup", "--prune=all"], timeout: 1800)
+            if r.status == 0 { DeleteLog.add("brew cleanup", URL(fileURLWithPath: Homebrew.brew ?? "brew"), est) }
+            await MainActor.run {
+                self.brewMessage = r.status == 0 ? String(localized: "Homebrew: usunięto stare wersje i pobrane pliki (\(Fmt.bytes(est))).")
+                    : String(localized: "brew cleanup zakończył z błędem (\(r.status)).")
+                self.brewBusy = false
+                self.checkBrew()
+            }
+        }
+    }
+
     @Published var updates: [AppUpdate] = []
     @Published var checking = false
     @Published var checked = 0
@@ -161,6 +211,42 @@ struct UpdatesView: View {
                         }
                     }
                 }
+                if vm.brewAvailable {
+                    Section {
+                        if vm.brewBusy {
+                            HStack { ProgressView().controlSize(.small); Text(vm.brewMessage ?? String(localized: "Sprawdzanie Homebrew…")).foregroundStyle(.secondary) }
+                        } else {
+                            if let m = vm.brewMessage { Text(m).foregroundStyle(.secondary) }
+                            if vm.brewCleanup > 0 {
+                                HStack {
+                                    Label("Stare wersje i pobrane pakiety: \(Fmt.bytes(vm.brewCleanup))", systemImage: "trash")
+                                    Spacer()
+                                    Button("Wyczyść (brew cleanup)") { vm.brewCleanupRun() }
+                                }
+                            }
+                            if vm.brewOutdated.isEmpty && vm.brewChecked {
+                                Text("Wszystkie pakiety Homebrew są aktualne.").foregroundStyle(.secondary)
+                            }
+                            ForEach(vm.brewOutdated) { p in
+                                HStack {
+                                    Image(systemName: p.cask ? "app.badge" : "terminal").foregroundStyle(.secondary).frame(width: 20)
+                                    Text(p.name)
+                                    Spacer()
+                                    Text("\(p.installed) → \(p.latest)").font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                                    Button("Aktualizuj") { vm.brewUpgrade(p) }.controlSize(.small)
+                                }
+                            }
+                        }
+                    } header: {
+                        HStack {
+                            Text("Homebrew (\(vm.brewOutdated.count))")
+                            Spacer()
+                            if !vm.brewOutdated.isEmpty && !vm.brewBusy {
+                                Button("Aktualizuj wszystko") { vm.brewUpgrade() }.controlSize(.small)
+                            }
+                        }
+                    }
+                }
                 if vm.appStoreCount > 0 {
                     Section("App Store") {
                         HStack {
@@ -191,6 +277,6 @@ struct UpdatesView: View {
             }
             .padding(14)
         }
-        .onAppear { if vm.lastCheck == nil { vm.check() } }
+        .onAppear { if vm.lastCheck == nil { vm.check() }; if !vm.brewChecked { vm.checkBrew() } }
     }
 }
